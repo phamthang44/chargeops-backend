@@ -1,5 +1,6 @@
 package com.thang.chargeops.station.mcp;
 
+import com.thang.chargeops.station.dto.dashboard.OwnerDashboardActivityResponse;
 import com.thang.chargeops.station.dto.dashboard.OwnerDashboardAttentionPageResponse;
 import com.thang.chargeops.station.dto.dashboard.OwnerDashboardStationPageResponse;
 import com.thang.chargeops.station.dto.station.response.OwnerOperationsSummaryResponse;
@@ -12,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.Arrays;
 
@@ -55,11 +57,11 @@ class OwnerOperationsMcpToolsTest {
                 now, "EQUIPMENT", List.of(new OwnerDashboardAttentionPageResponse.Item("EQUIPMENT", entityId,
                 "CP-01", stationId, "Station 01", "CONNECTOR_OFFLINE", "OPEN", now)), 1, 20, 1));
 
-        OwnerOperationsMcpTools.StationList stations = tools.listOwnerStations();
-        OwnerOperationsMcpTools.EquipmentAttentionList attention = tools.listOwnerEquipmentAttention();
+        OwnerOperationsMcpTools.StationList stations = tools.listOwnerStations(null, null);
+        OwnerOperationsMcpTools.EquipmentAttentionList attention = tools.listOwnerEquipmentAttention(null, null);
 
         assertEquals("ST-01", stations.items().getFirst().stationCode());
-        assertFalse(stations.truncated());
+        assertEquals(null, stations.nextPage());
         assertFalse(recordHasField(OwnerOperationsMcpTools.Station.class, "stationId"));
         assertEquals("CONNECTOR_OFFLINE", attention.items().getFirst().reasonCode());
         assertFalse(recordHasField(OwnerOperationsMcpTools.EquipmentAttention.class, "entityId"));
@@ -78,16 +80,65 @@ class OwnerOperationsMcpToolsTest {
     }
 
     @Test
-    void exposesExactlyThreeArgumentFreeReadOnlyTools() {
+    void exposesExpectedReadOnlyTools() {
         List<Method> methods = Arrays.stream(OwnerOperationsMcpTools.class.getDeclaredMethods())
                 .filter(method -> method.isAnnotationPresent(McpTool.class))
                 .toList();
 
-        assertEquals(List.of("get_owner_operations_summary", "list_owner_equipment_attention", "list_owner_stations"),
+        assertEquals(List.of("get_owner_activity", "get_owner_operations_summary", "get_owner_station_detail",
+                        "list_owner_equipment_attention", "list_owner_stations"),
                 methods.stream().map(method -> method.getAnnotation(McpTool.class).name()).sorted().toList());
-        assertTrue(methods.stream().allMatch(method -> method.getParameterCount() == 0));
         assertTrue(methods.stream().allMatch(method -> method.getAnnotation(McpTool.class)
                 .annotations().readOnlyHint()));
+        assertTrue(methods.stream().noneMatch(method -> method.getAnnotation(McpTool.class)
+                .annotations().destructiveHint()));
+    }
+
+    @Test
+    void stationListPagesAndRejectsInvalidArguments() throws Exception {
+        Instant now = Instant.parse("2026-11-17T10:00:00Z");
+        when(dashboard.stations(null, "30d", 2, 20)).thenReturn(new OwnerDashboardStationPageResponse(
+                now, "30d", now, now, List.of(), 2, 20, 45));
+
+        OwnerOperationsMcpTools.StationList result = tools.listOwnerStations("30D", 2);
+
+        assertEquals(3, result.nextPage());
+        assertThrows(IllegalArgumentException.class, () -> tools.listOwnerStations("90d", null));
+        assertThrows(IllegalArgumentException.class, () -> tools.listOwnerStations(null, 0));
+        assertThrows(IllegalArgumentException.class, () -> tools.getOwnerStationDetail("bad code!", null));
+    }
+
+    @Test
+    void stationDetailResolvesCodeWithinOwnerScopeOnly() throws Exception {
+        UUID stationId = UUID.randomUUID();
+        Instant now = Instant.parse("2026-11-17T10:00:00Z");
+        OwnerDashboardStationPageResponse.Station row = new OwnerDashboardStationPageResponse.Station(
+                stationId, "ST-01", "Station 01", "ACTIVE", 4, 2, 1, 1, 3);
+        when(dashboard.stations(null, "7d", 1, 20)).thenReturn(new OwnerDashboardStationPageResponse(
+                now, "7d", now, now, List.of(row), 1, 20, 1));
+        when(dashboard.stations(stationId, "30d", 1, 1)).thenReturn(new OwnerDashboardStationPageResponse(
+                now, "30d", now, now, List.of(row), 1, 1, 1));
+        when(dashboard.activity(stationId, "30d")).thenReturn(new OwnerDashboardActivityResponse(
+                now, "Asia/Ho_Chi_Minh", "30d", now, now, 3, 2, Map.of("CONFIRMED", 2L),
+                List.of(new OwnerDashboardActivityResponse.DailyActivity(LocalDate.of(2026, 11, 17), 3))));
+        when(dashboard.attention(stationId, "EQUIPMENT", 1, 20)).thenReturn(new OwnerDashboardAttentionPageResponse(
+                now, "EQUIPMENT", List.of(), 1, 20, 0));
+
+        OwnerOperationsMcpTools.StationDetail detail = tools.getOwnerStationDetail("st-01", "30d");
+
+        assertEquals("ST-01", detail.station().stationCode());
+        assertEquals(3, detail.activity().sessionsStarted());
+        assertFalse(recordHasField(OwnerOperationsMcpTools.StationDetail.class, "stationId"));
+        IllegalArgumentException unknown = assertThrows(IllegalArgumentException.class,
+                () -> tools.getOwnerActivity("ST-99", null));
+        assertTrue(unknown.getMessage().contains("No station"));
+    }
+
+    @Test
+    void promptsReferenceRegisteredTools() {
+        assertTrue(tools.dailyOperationsBriefing().contains("get_owner_operations_summary"));
+        assertTrue(tools.stationMaintenanceReview("ST-01").contains("get_owner_station_detail"));
+        assertThrows(IllegalArgumentException.class, () -> tools.stationMaintenanceReview("x y"));
     }
 
     private static boolean recordHasField(Class<?> type, String fieldName) {
