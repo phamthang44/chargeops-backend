@@ -61,7 +61,8 @@ class OwnerOperationsMcpToolsTest {
         OwnerOperationsMcpTools.EquipmentAttentionList attention = tools.listOwnerEquipmentAttention(null, null);
 
         assertEquals("ST-01", stations.items().getFirst().stationCode());
-        assertEquals(null, stations.nextPage());
+        assertFalse(stations.hasMore());
+        assertEquals(0, stations.nextPage());
         assertFalse(recordHasField(OwnerOperationsMcpTools.Station.class, "stationId"));
         assertEquals("CONNECTOR_OFFLINE", attention.items().getFirst().reasonCode());
         assertFalse(recordHasField(OwnerOperationsMcpTools.EquipmentAttention.class, "entityId"));
@@ -102,6 +103,7 @@ class OwnerOperationsMcpToolsTest {
 
         OwnerOperationsMcpTools.StationList result = tools.listOwnerStations("30D", 2);
 
+        assertTrue(result.hasMore());
         assertEquals(3, result.nextPage());
         assertThrows(IllegalArgumentException.class, () -> tools.listOwnerStations("90d", null));
         assertThrows(IllegalArgumentException.class, () -> tools.listOwnerStations(null, 0));
@@ -139,6 +141,18 @@ class OwnerOperationsMcpToolsTest {
         assertTrue(tools.dailyOperationsBriefing().contains("get_owner_operations_summary"));
         assertTrue(tools.stationMaintenanceReview("ST-01").contains("get_owner_station_detail"));
         assertThrows(IllegalArgumentException.class, () -> tools.stationMaintenanceReview("x y"));
+    }
+
+    @Test
+    void outputRecordsHaveNoNullablePrimitivesBecauseTheGeneratedSchemaRejectsNull() {
+        for (Class<?> type : OwnerOperationsMcpTools.class.getDeclaredClasses()) {
+            if (!type.isRecord()) continue;
+            for (var component : type.getRecordComponents()) {
+                Class<?> t = component.getType();
+                assertFalse(Number.class.isAssignableFrom(t) && t != BigDecimal.class || t == Boolean.class,
+                        type.getSimpleName() + "." + component.getName() + " must be a primitive");
+            }
+        }
     }
 
     private static boolean recordHasField(Class<?> type, String fieldName) {

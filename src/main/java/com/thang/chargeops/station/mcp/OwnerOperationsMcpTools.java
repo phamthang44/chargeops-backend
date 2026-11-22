@@ -60,7 +60,7 @@ public class OwnerOperationsMcpTools {
 
     @McpTool(name = "list_owner_stations",
             description = "List the authenticated owner's stations (20 per page) with stored operating and equipment counts "
-                    + "for the chosen period. Use nextPage to continue. No internal station IDs are returned.",
+                    + "for the chosen period. When hasMore is true, call again with page set to nextPage. No internal station IDs are returned.",
             generateOutputSchema = true,
             annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false,
                     idempotentHint = true, openWorldHint = false))
@@ -73,8 +73,9 @@ public class OwnerOperationsMcpTools {
         return guarded(() -> {
             OwnerDashboardStationPageResponse source = dashboardService.stations(null, safePeriod, safePage, PAGE_SIZE);
             List<Station> items = source.items().stream().map(OwnerOperationsMcpTools::toStation).toList();
+            int next = nextPage(safePage, source.total());
             return new StationList(source.generatedAt(), source.period(), source.total(), safePage,
-                    nextPage(safePage, source.total()), items);
+                    next > 0, next, items);
         });
     }
 
@@ -94,8 +95,9 @@ public class OwnerOperationsMcpTools {
             UUID stationId = code == null ? null : resolveStationId(code);
             OwnerDashboardAttentionPageResponse source =
                     dashboardService.attention(stationId, "EQUIPMENT", safePage, PAGE_SIZE);
+            int next = nextPage(safePage, source.total());
             return new EquipmentAttentionList(source.generatedAt(), source.total(), safePage,
-                    nextPage(safePage, source.total()), toAttention(source));
+                    next > 0, next, toAttention(source));
         });
     }
 
@@ -140,7 +142,8 @@ public class OwnerOperationsMcpTools {
         return guarded(() -> {
             UUID stationId = code == null ? null : resolveStationId(code);
             OwnerDashboardActivityResponse source = dashboardService.activity(stationId, safePeriod);
-            return new ActivityReport(source.generatedAt(), source.timezone(), code, toActivity(source));
+            return new ActivityReport(source.generatedAt(), source.timezone(), code == null ? "ALL_STATIONS" : code,
+                    toActivity(source));
         });
     }
 
@@ -155,7 +158,7 @@ public class OwnerOperationsMcpTools {
                 1. Call get_owner_operations_summary for today's totals.
                 2. Call list_owner_equipment_attention and group alerts by station and reason.
                 3. Call get_owner_activity with period 7d and compare today with the weekly trend.
-                4. Call list_owner_stations (follow nextPage) and name stations with connectorsNeedingCheck > 0 \
+                4. Call list_owner_stations (continue while hasMore is true) and name stations with connectorsNeedingCheck > 0 \
                 or no sessions in the period.
                 Finish with at most 5 prioritized actions. Say clearly that equipment status is stored data, \
                 not live heartbeat telemetry, and do not invent figures that the tools did not return.""";
@@ -215,8 +218,9 @@ public class OwnerOperationsMcpTools {
         return stationCode.trim();
     }
 
-    private static Integer nextPage(int page, long total) {
-        return (long) page * PAGE_SIZE < total && page < MAX_PAGE ? page + 1 : null;
+    /** Next page number, or 0 when there is none. Never null: the generated output schema has no nullable integers. */
+    private static int nextPage(int page, long total) {
+        return (long) page * PAGE_SIZE < total && page < MAX_PAGE ? page + 1 : 0;
     }
 
     private static Station toStation(OwnerDashboardStationPageResponse.Station row) {
@@ -270,14 +274,14 @@ public class OwnerOperationsMcpTools {
                                     BigDecimal averageUtilizationPercent) {}
 
     public record StationList(Instant generatedAt, String period, long total,
-                              int page, Integer nextPage, List<Station> items) {}
+                              int page, boolean hasMore, int nextPage, List<Station> items) {}
 
     public record Station(String stationCode, String stationName, String status,
                           long totalConnectors, long availableConnectors, long chargingConnectors,
                           long connectorsNeedingCheck, long sessionsStarted) {}
 
     public record EquipmentAttentionList(Instant generatedAt, long total,
-                                         int page, Integer nextPage, List<EquipmentAttention> items) {}
+                                         int page, boolean hasMore, int nextPage, List<EquipmentAttention> items) {}
 
     public record EquipmentAttention(String code, String stationName, String reasonCode,
                                      String status, Instant occurredAt) {}
@@ -285,7 +289,8 @@ public class OwnerOperationsMcpTools {
     public record StationDetail(Instant generatedAt, String period, String timezone, Station station,
                                 Activity activity, long openEquipmentAlerts, List<EquipmentAttention> alerts) {}
 
-    public record ActivityReport(Instant generatedAt, String timezone, String stationCode, Activity activity) {}
+    /** scope is a station code, or ALL_STATIONS when no station was requested. */
+    public record ActivityReport(Instant generatedAt, String timezone, String scope, Activity activity) {}
 
     public record Activity(String period, Instant from, Instant to, long sessionsStarted, long bookingsScheduled,
                            Map<String, Long> bookingsByStatus, List<DailySessions> daily) {}
