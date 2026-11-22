@@ -41,7 +41,8 @@ public class McpSecurityConfiguration {
             CurrentActorContext currentActorContext,
             ObjectMapper objectMapper,
             AbuseRateLimiter limiter,
-            ClientIpResolver ipResolver) throws Exception {
+            ClientIpResolver ipResolver,
+            OwnerMcpConnectionStore connectionStore) throws Exception {
 
         JwtAuthenticationConverter authenticationConverter = new JwtAuthenticationConverter();
         authenticationConverter.setJwtGrantedAuthoritiesConverter(roleConverter);
@@ -65,7 +66,9 @@ public class McpSecurityConfiguration {
                         BearerTokenAuthenticationFilter.class)
                 .addFilterAfter(new CurrentActorFilter(userProfileRepository, currentActorContext, objectMapper),
                         BearerTokenAuthenticationFilter.class)
-                .addFilterAfter(new McpRateLimitFilter(limiter, ipResolver, objectMapper), CurrentActorFilter.class);
+                .addFilterAfter(new McpRateLimitFilter(limiter, ipResolver, objectMapper), CurrentActorFilter.class)
+                .addFilterAfter(new McpInitializeRecordingFilter(connectionStore, currentActorContext, objectMapper),
+                        McpRateLimitFilter.class);
         return http.build();
     }
 

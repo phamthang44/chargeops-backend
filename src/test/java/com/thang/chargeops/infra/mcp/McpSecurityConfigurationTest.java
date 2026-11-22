@@ -68,6 +68,9 @@ class McpSecurityConfigurationTest {
     @MockitoBean
     ClientIpResolver ipResolver;
 
+    @MockitoBean
+    OwnerMcpConnectionStore connectionStore;
+
     @BeforeEach
     void setUpRateLimit() {
         when(ipResolver.resolve(any())).thenReturn("127.0.0.1");

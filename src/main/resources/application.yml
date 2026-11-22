@@ -18,12 +18,15 @@ spring:
         version: 1.0.0
         instructions: >-
           Read-only ChargeOps owner operations. Use these tools only to summarize
-          the authenticated owner's stored station and equipment status. Never
-          claim live charger heartbeat/OCPP telemetry. No tool changes ChargeOps data.
+          the authenticated owner's stored station, equipment and activity data.
+          Start with get_owner_operations_summary, use station codes from
+          list_owner_stations for per-station tools and follow nextPage for more
+          results. Never claim live charger heartbeat/OCPP telemetry. No tool
+          changes ChargeOps data.
         capabilities:
           tool: true
           resource: false
-          prompt: false
+          prompt: true
           completion: false
         stateless:
           mcp-endpoint: /mcp
