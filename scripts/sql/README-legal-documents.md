@@ -44,6 +44,17 @@ DB có sẵn → 20 hàng được viết lại, 1 bản trùng bị ẩn, chạ
 chạy lại V73 không đổi gì; hàng bị sửa tay được giữ kèm cảnh báo; DB mới → V73 bỏ qua,
 seed tạo 32 hàng; md5 nội dung trong DB khớp JSON đã công bố.
 
+### Đồng bộ kho tri thức Dify (chatbot)
+
+`node scripts/legal/sync-dify-knowledge.mjs` cho kho tri thức Dify chứa đúng bộ văn bản đang công bố
+(20 file trong thư mục phiên bản mới nhất). Mặc định chỉ in kế hoạch; thêm `--apply` để thực hiện:
+tài liệu trùng tên được tải nội dung mới, file còn thiếu được tạo, mọi tài liệu khác đang bật bị
+**tắt** (không xóa, bật lại được trên Dify). `--keep "<tên>"` giữ một tài liệu ngoài bộ, `--force` tải
+lại cả tài liệu không đổi. Cần `DIFY_DATASET_API_KEY` (khóa API Knowledge, không phải khóa app chat) và
+`DIFY_DATASET_ID` (ID trong URL `/datasets/<id>/documents`) qua biến môi trường, `.env.demo` hoặc `.env`.
+md5 đã tải lưu ở `legal-copy/.dify-sync-state.json` (gitignored) để lần sau bỏ qua file không đổi.
+Ngày 28/11/2026: 20 tài liệu r2 được cập nhật, 14 tài liệu bkg067/handbook cũ bị tắt.
+
 ## Chạy script
 
 1. Cho backend/Flyway áp dụng V25 trên database cần dùng.
