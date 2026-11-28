@@ -42,6 +42,9 @@ docker compose %COMPOSE_FILES% --profile public up --build -d --wait --wait-time
 if errorlevel 1 (echo [ERROR] Demo services failed to start. Use docker compose %COMPOSE_FILES% logs for details.& exit /b 1)
 docker compose %COMPOSE_FILES% --profile public ps
 
+REM Flyway publishes new legal copy on backend start; confirm what the API now serves (warn-only).
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0verify-legal-copy.ps1"
+
 echo.
 echo Backend demo startup requested. Static frontends are deployed separately.
 echo Marketing:        https://www.chargeops.online
