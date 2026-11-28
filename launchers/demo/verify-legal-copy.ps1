@@ -70,7 +70,7 @@ if ($outdated.Count -eq 0 -and $missing.Count -eq 0 -and $stillActive.Count -eq 
         Write-Host "[WARN] $($outdated.Count) documents still serve an older version:"
         $outdated | ForEach-Object { Write-Host "       - $_" }
         Write-Host '       Either the running backend image predates V73 (rerun this launcher to rebuild it),'
-        Write-Host '       or Flyway kept rows an Admin edited after 2026-11-28 (see the V73 warning in the backend log).'
+        Write-Host '       or Flyway kept rows an Admin edited by hand (see the legal migration WARNING in the backend log).'
         Write-Host '       To overwrite them deliberately, run scripts\sql\seed-legal-documents.sql (see scripts\sql\README-legal-documents.md).'
     }
     if ($missing.Count -gt 0) {

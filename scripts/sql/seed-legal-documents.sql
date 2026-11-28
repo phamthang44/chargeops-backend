@@ -1,5 +1,5 @@
 -- ChargeOps: manual legal/business catalog, UTF-8; not a Flyway migration.
--- legal-2026-11-28-r1: listed slugs are generated from legal-copy/legal-2026-11-28-r1/ by scripts/legal/build-legal-copy.mjs.
+-- legal-2026-11-28-r2: listed slugs are generated from legal-copy/legal-2026-11-28-r2/ by scripts/legal/build-legal-copy.mjs.
 -- Apply V25 first. Execute the WHOLE file in a fresh session.
 -- psql -X -v ON_ERROR_STOP=1 -d chargeops -f scripts/sql/seed-legal-documents.sql
 -- Rerun deliberately overwrites editorial fields of the listed slugs.
@@ -133,7 +133,7 @@ Khi tạo tài khoản và dùng ứng dụng ChargeOps, bạn đồng ý với 
 
 1. Phiên bản và ngày cập nhật hiện ở đầu văn bản này.
 2. Lượt đặt đã tạo giữ nguyên giá, các mốc thời gian và mức hoàn đã chốt lúc đặt. Điều khoản mới chỉ áp dụng cho lượt đặt tạo sau đó.$document$,
-'legal-2026-11-28-r1','vi');
+'legal-2026-11-28-r2','vi');
 
 -- English translation of terms-of-service; shares the revision with the Vietnamese source.
 INSERT INTO chargeops_legal_seed VALUES (
@@ -223,7 +223,7 @@ By creating an account and using the ChargeOps app, you agree to the terms below
 
 1. The version and update date are shown at the top of this document.
 2. Existing bookings keep the price, deadlines and refund terms fixed when they were created. New terms apply only to bookings created afterwards.$document$,
-'legal-2026-11-28-r1','en');
+'legal-2026-11-28-r2','en');
 
 -- Source: docs/ChargeOps/Booking/08-legal-documents-ssot-and-pragmatic-search.md
 -- Source: docs/ChargeOps/Booking/01-backend-design.md
@@ -258,6 +258,7 @@ Chính sách này giải thích ChargeOps thu dữ liệu gì khi bạn dùng �
 6. **Phiếu hỗ trợ**: nội dung bạn gửi, trao đổi với trạm và kết luận xử lý.
 7. **Vị trí** (khi bạn cho phép): tọa độ gửi kèm yêu cầu tìm trạm gần.
 8. **Nhật ký kỹ thuật**: máy chủ ghi thời gian, địa chỉ IP và đường dẫn của yêu cầu để vận hành và tìm lỗi.
+9. **Câu hỏi gửi trợ lý AI** (chỉ chủ trạm): nội dung câu hỏi và lịch sử hội thoại với trợ lý trong cổng quản lý.
 
 ## 2. Dùng dữ liệu để làm gì
 
@@ -278,12 +279,16 @@ Chính sách này giải thích ChargeOps thu dữ liệu gì khi bạn dùng �
 ## 4. Dịch vụ bên thứ ba
 
 - **Keycloak** (ChargeOps tự vận hành): đăng nhập. Nếu bạn đăng nhập bằng Google, Google xử lý thông tin đăng nhập theo chính sách của Google.
-- **Cloudflare**: chuyển tiếp kết nối tới máy chủ và phục vụ trang web.
+- **Cloudflare**: chuyển tiếp kết nối tới máy chủ, phục vụ ứng dụng tài xế trên web và cổng quản lý.
+- **Vercel**: lưu trữ và phục vụ trang giới thiệu chargeops.online.
+- **Google Fonts**: cổng quản lý tải phông chữ từ Google, nên Google nhận địa chỉ IP của bạn khi bạn mở cổng quản lý.
 - **ImageKit**: lưu ảnh đại diện.
 - **Hostinger**: gửi email thông báo.
 - **SePay** (môi trường thử nghiệm): xử lý chuyển khoản thử nghiệm, nhận số tiền và mã tham chiếu của giao dịch.
 - **OpenStreetMap và CARTO**: cung cấp ảnh nền bản đồ. Họ nhận địa chỉ IP và khu vực bản đồ bạn đang xem.
 - **Mapbox**: khi bạn bấm chỉ đường, vị trí hiện tại của bạn và vị trí trạm được gửi thẳng từ thiết bị tới Mapbox để tính đường đi.
+- **Dify** (chỉ với trợ lý AI của chủ trạm): câu hỏi bạn gõ và một mã người dùng nội bộ (không gồm email hay họ tên) được gửi tới dịch vụ Dify Cloud. Dify lưu lịch sử hội thoại và chuyển câu hỏi tới nhà cung cấp mô hình AI để tạo câu trả lời. ChargeOps không gửi kèm dữ liệu đặt chỗ hay thanh toán của bạn theo câu hỏi. Đừng gõ thông tin cá nhân hoặc thông tin thanh toán vào trợ lý.
+- **Ứng dụng AI bên ngoài do chủ trạm tự kết nối** (MCP): nếu chủ trạm cho phép một ứng dụng AI kết nối với tài khoản ChargeOps, ứng dụng đó được đọc dữ liệu vận hành của trạm theo quyền chủ trạm đã cấp, và xử lý dữ liệu theo chính sách của chính ứng dụng đó.
 
 ## 5. Vị trí và camera
 
@@ -314,7 +319,7 @@ Chính sách này giải thích ChargeOps thu dữ liệu gì khi bạn dùng �
 ## 9. Thay đổi chính sách
 
 Phiên bản và ngày cập nhật hiện ở đầu văn bản này.$document$,
-'legal-2026-11-28-r1','vi');
+'legal-2026-11-28-r2','vi');
 
 -- English translation of privacy-policy; shares the revision with the Vietnamese source.
 INSERT INTO chargeops_legal_seed VALUES (
@@ -348,6 +353,7 @@ This policy explains what data ChargeOps collects when you use the driver app or
 6. **Support tickets**: what you send, the conversation with the station and the outcome.
 7. **Location** (when you allow it): coordinates sent with a nearby-station search.
 8. **Technical logs**: the server records the time, IP address and path of requests to operate the service and investigate errors.
+9. **Questions to the AI assistant** (station owners only): what you ask and your conversation history with the assistant in the management console.
 
 ## 2. How we use data
 
@@ -368,12 +374,16 @@ This policy explains what data ChargeOps collects when you use the driver app or
 ## 4. Third-party services
 
 - **Keycloak** (run by ChargeOps): sign-in. If you sign in with Google, Google handles your sign-in information under Google's own policy.
-- **Cloudflare**: routes connections to our server and serves the website.
+- **Cloudflare**: routes connections to our server and serves the Driver web app and the management console.
+- **Vercel**: hosts and serves the chargeops.online website.
+- **Google Fonts**: the management console loads its fonts from Google, so Google receives your IP address when you open the console.
 - **ImageKit**: stores profile photos.
 - **Hostinger**: sends notification emails.
 - **SePay** (test environment): processes test bank transfers and receives the amount and reference of each test transaction.
 - **OpenStreetMap and CARTO**: provide map tiles. They receive your IP address and the map area you are viewing.
 - **Mapbox**: when you ask for directions, your current location and the station's location are sent directly from your device to Mapbox to calculate the route.
+- **Dify** (station owners' AI assistant only): your question and an internal user ID (not your email or name) are sent to the Dify Cloud service. Dify keeps the conversation history and passes the question to an AI model provider to generate the answer. ChargeOps does not attach your booking or payment data to the question. Do not type personal or payment details into the assistant.
+- **External AI apps that a station owner connects** (MCP): if a station owner authorises an AI app to connect to their ChargeOps account, that app can read the station's operational data within the permissions the owner granted, and handles it under that app's own policy.
 
 ## 5. Location and camera
 
@@ -404,7 +414,7 @@ This policy explains what data ChargeOps collects when you use the driver app or
 ## 9. Changes to this policy
 
 The version and update date are shown at the top of this document.$document$,
-'legal-2026-11-28-r1','en');
+'legal-2026-11-28-r2','en');
 
 -- Source: docs/ChargeOps/License/license-station-eligibility-policy.vi.md
 -- Source: docs/ChargeOps/License/license-admin-backend-api-design.md
@@ -498,7 +508,7 @@ Trạm chỉ hiện trong tìm kiếm và nhận đặt chỗ mới khi đủ t�
 
 1. Phiên bản và ngày cập nhật hiện ở đầu văn bản này.
 2. Kỳ license và lượt đặt đã tạo giữ nguyên các điều kiện đã chốt lúc tạo.$document$,
-'legal-2026-11-28-r1','vi');
+'legal-2026-11-28-r2','vi');
 
 -- English translation of station-owner-license-agreement; same content revision as the Vietnamese source.
 INSERT INTO chargeops_legal_seed VALUES (
@@ -589,7 +599,7 @@ A station appears in search and accepts new bookings only when all of these are 
 
 1. The version and update date are shown at the top of this document.
 2. Existing license terms and bookings keep the conditions fixed when they were created.$document$,
-'legal-2026-11-28-r1','en');
+'legal-2026-11-28-r2','en');
 
 -- Source: docs/ChargeOps/Booking/README.md
 -- Source: docs/ChargeOps/Booking/01-backend-design.md
@@ -905,7 +915,7 @@ Văn bản này nói rõ khi nào tài xế được hoàn tiền nếu hủy l�
 **Phiếu hỗ trợ đã đóng, tôi đã được hoàn chưa?** Chưa chắc. Hãy xem trạng thái khoản hoàn trong chi tiết lượt đặt.
 
 **Trạm hỏng, tôi có nên bấm hủy không?** Không. Hãy gửi phiếu hỗ trợ loại "Sự cố sạc pin". Hủy do đổi ý chỉ được hoàn theo hạn ở mục 1.$document$,
-'legal-2026-11-28-r1','vi');
+'legal-2026-11-28-r2','vi');
 -- Source: docs/ChargeOps/Booking/README.md | Check-in invariant
 -- Source: docs/ChargeOps/Booking/01-backend-design.md | Sections 4, 5, 7
 -- Source: docs/ChargeOps/Booking/02-api-contract.md | QR flow; capabilities and errors
@@ -960,7 +970,7 @@ Văn bản này nói rõ khi nào tài xế được check-in, cách quét mã Q
 
 1. Hạn check-in, giá và các mốc khác được chốt khi lượt đặt được tạo.
 2. Cấu hình hệ thống thay đổi sau đó không gia hạn hay rút ngắn lượt đặt cũ.$document$,
-'legal-2026-11-28-r1','vi');
+'legal-2026-11-28-r2','vi');
 
 -- Source: docs/ChargeOps/Booking/01-backend-design.md | Sections 2, 4, 6
 -- Source: docs/ChargeOps/Booking/02-api-contract.md | Payment flow and scenarios
@@ -1017,7 +1027,7 @@ Văn bản này giải thích giá gói, hạn giữ chỗ 10 phút, khi nào l�
 1. **Hạn giữ chỗ** tính từ lúc **bấm đặt**: quá hạn thì lượt đặt hết hạn.
 2. **Hạn hoàn đủ khi hủy** tính từ lúc **thanh toán được xác nhận**, và không muộn hơn giờ bắt đầu.
 3. Ví dụ: tạo lúc 08:50, xác nhận lúc 08:58, phiên bắt đầu 11:00. Hạn giữ chỗ là 09:00. Hạn hoàn đủ là 09:08. Hai mốc này không cộng dồn với nhau.$document$,
-'legal-2026-11-28-r1','vi');
+'legal-2026-11-28-r2','vi');
 
 -- Source: docs/ChargeOps/Booking/01-backend-design.md | Sections 2, 6, 7
 -- Source: docs/ChargeOps/Booking/README.md | Station failure invariant; MVP scope
@@ -1074,7 +1084,7 @@ Quản trị viên có thể trả phiếu về trạm để tiếp tục xử l
 3. Lượt đặt phải có khoản thanh toán hợp lệ. Tiền dư, đến trễ hoặc không khớp được đối soát riêng.
 4. Xác nhận lỗi trạm và chuyển tiền là hai bước khác nhau. Trạng thái khoản hoàn được theo dõi riêng (xem "Hoàn tiền và sổ đối soát của chủ trạm").
 5. Phiếu đã đóng không có nghĩa là tiền đã được hoàn.$document$,
-'legal-2026-11-28-r1','vi');
+'legal-2026-11-28-r2','vi');
 -- Source: docs/ChargeOps/License/license-station-eligibility-policy.vi.md | Final policy sections 4-7
 -- Source: docs/ChargeOps/Discovery/driver-station-discovery-flow.vi.md | FR02/FR03/FR04
 -- Source: docs/ChargeOps/Booking/01-backend-design.md | Sections 5, 7
@@ -1288,7 +1298,7 @@ Văn bản này dành cho chủ trạm và nhân viên trạm. Nó cho biết nh
 2. Khi ghi nhận sự cố, hãy gắn đúng trạm và lượt đặt, và mô tả rõ những gì bạn quan sát được.
 3. Phiếu đã được nhân viên xử lý không có nghĩa là tài xế đã được hoàn tiền.
 4. Nếu thấy mình xem được dữ liệu ngoài phạm vi được giao, hãy báo cho chủ trạm hoặc Quản trị viên ChargeOps để kiểm tra lại phân công.$document$,
-'legal-2026-11-28-r1','vi');
+'legal-2026-11-28-r2','vi');
 -- English translation of station-staff-access-policy; same content revision as the Vietnamese source.
 INSERT INTO chargeops_legal_seed VALUES (
 'station-staff-access-policy-en',
@@ -1338,7 +1348,7 @@ This document is for station owners and station staff. It explains what staff ca
 2. When recording an incident, link the correct station and booking, and describe clearly what you observed.
 3. A ticket handled by staff does not mean the driver has been refunded.
 4. If you find you can see data outside your assignment, tell the station owner or a ChargeOps administrator so the assignment can be checked.$document$,
-'legal-2026-11-28-r1','en');
+'legal-2026-11-28-r2','en');
 
 -- Source: docs/ChargeOps/Connector/chargepoint-connector-invariants-t17.md | Sections 1-3
 -- Source: docs/ChargeOps/Charge Point/api_design_document_chargepoint_connector_admin_apis.md | Sections 1-2
@@ -1490,7 +1500,7 @@ This document explains the package price, the 10-minute hold, when a booking is 
 1. The **payment hold** starts when you **tap Book**: if it runs out, the booking expires.
 2. The **full-refund deadline** starts when **payment is confirmed**, and is never later than the start time.
 3. Example: created at 08:50, confirmed at 08:58, starting at 11:00. The hold ends at 09:00. The full-refund deadline is 09:08. The two are never added together.$document$,
-'legal-2026-11-28-r1','en');
+'legal-2026-11-28-r2','en');
 
 -- Published source: docs/ChargeOps/Knowledge/Published/cancellation-and-refunds-en-version.md
 INSERT INTO chargeops_legal_seed VALUES (
@@ -1541,7 +1551,7 @@ This document explains when a driver is refunded after cancelling, how the deadl
 **My support ticket is closed. Have I been refunded?** Not necessarily. Check the refund status in the booking details.
 
 **The station is broken. Should I tap Cancel?** No. Send a support ticket in the "Charging Issue" category. Change-of-mind cancellation only refunds within the deadline in section 1.$document$,
-'legal-2026-11-28-r1','en');
+'legal-2026-11-28-r2','en');
 
 -- Source: docs/ChargeOps/Knowledge/Published/check-in-and-no-show-en-version.md
 INSERT INTO chargeops_legal_seed VALUES (
@@ -1594,7 +1604,7 @@ This document explains when a driver can check in, how to scan the QR code, when
 
 1. The check-in deadline, price and other deadlines are fixed when the booking is created.
 2. Later changes to system settings do not extend or shorten existing bookings.$document$,
-'legal-2026-11-28-r1','en');
+'legal-2026-11-28-r2','en');
 
 -- Source: docs/ChargeOps/Knowledge/Published/station-failure-and-responsibility-en-version.md
 INSERT INTO chargeops_legal_seed VALUES (
@@ -1649,7 +1659,7 @@ The administrator can return the ticket to the station, close it with a reason, 
 3. The booking must have a valid payment. Excess, late or mismatched payments are reconciled separately.
 4. Confirming a station failure and moving the money are two separate steps. The refund status is tracked separately (see "Refunds and the Station Owner Ledger").
 5. A closed ticket does not mean the refund has been paid.$document$,
-'legal-2026-11-28-r1','en');
+'legal-2026-11-28-r2','en');
 
 -- Source: docs/ChargeOps/Knowledge/Published/refund-attempts-and-owner-ledger.vi.md
 INSERT INTO chargeops_legal_seed VALUES (
@@ -1706,7 +1716,7 @@ Văn bản này giải thích các trạng thái của một khoản hoàn, khi 
 1. Phần đã hoàn thành công không bị hoàn lại lần nữa.
 2. Bấm lặp hoặc gửi lại yêu cầu không tạo khoản hoàn thứ hai.
 3. Khoản tiền dư chưa áp vào lượt đặt được đối soát riêng, không nằm trong nghĩa vụ hoàn giá gói, và không có cam kết tự động trả lại.$document$,
-'legal-2026-11-28-r1','vi');
+'legal-2026-11-28-r2','vi');
 
 -- Source: docs/ChargeOps/Knowledge/Published/refund-attempts-and-owner-ledger-en-version.md
 INSERT INTO chargeops_legal_seed VALUES (
@@ -1763,7 +1773,7 @@ This document explains the states of a refund, when the owner can press Retry, a
 1. An amount already refunded successfully is never refunded again.
 2. Pressing twice or resending a request does not create a second refund.
 3. Excess money not applied to a booking is reconciled separately, is not part of the package refund, and is not promised to be returned automatically.$document$,
-'legal-2026-11-28-r1','en');
+'legal-2026-11-28-r2','en');
 
 -- Source: docs/ChargeOps/Knowledge/Published/faq-and-glossary.vi.md
 INSERT INTO chargeops_legal_seed VALUES (
@@ -1816,7 +1826,7 @@ Giải đáp nhanh các thắc mắc hay gặp, kèm bảng giải nghĩa các t
 - **Lỗi trạm**: sự cố do trạm hoặc thiết bị, được chủ trạm nhận hoặc Quản trị viên xác định.
 - **Nghĩa vụ hoàn**: khoản tiền phải hoàn cho bạn; trạng thái của nó là "đang chờ xử lý" hoặc "hoàn tất".
 - **Sổ đối soát**: bảng ghi tiền thu và tiền hoàn của chủ trạm; không phải ví và không rút được.$document$,
-'legal-2026-11-28-r1','vi');
+'legal-2026-11-28-r2','vi');
 
 -- Source: docs/ChargeOps/Knowledge/Published/faq-and-glossary-en-version.md
 INSERT INTO chargeops_legal_seed VALUES (
@@ -1869,7 +1879,7 @@ Quick answers to common questions, plus a guide to the statuses you see in the a
 - **Station failure**: a problem caused by the station or its equipment, accepted by the owner or decided by an administrator.
 - **Refund obligation**: an amount that must be refunded to you; its status is pending or completed.
 - **Reconciliation ledger**: the record of a station owner's collections and refunds; it is not a wallet and cannot be withdrawn.$document$,
-'legal-2026-11-28-r1','en');
+'legal-2026-11-28-r2','en');
 
 WITH applied AS (
     INSERT INTO legal_documents AS current_doc

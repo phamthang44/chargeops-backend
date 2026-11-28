@@ -25,8 +25,19 @@ nút/trang trên ứng dụng và chỉ nêu điều hệ thống thật sự l�
 - **Kiểm tra:** `launchers/demo/start.bat` gọi `launchers/demo/verify-legal-copy.ps1` sau khi
   stack chạy, so phiên bản API trả về với `published-legal-copy.json` (chỉ cảnh báo).
 - Frontend lấy cùng nội dung bằng `node scripts/sync-legal-copy.mjs` trong `chargeops-frontend`.
-- Muốn sửa tiếp: tạo thư mục phiên bản mới và migration mới. Không sinh lại V73 sau khi
-  đã chạy ở bất kỳ DB nào (checksum Flyway).
+- Muốn sửa tiếp: tạo thư mục phiên bản mới (`legal-YYYY-MM-DD-rN`) với `manifest.json` có
+  `migration` mới, `baselineLabel` và `baseline` lấy từ `published-legal-copy.json` của bản trước.
+  Script mặc định chọn thư mục mới nhất và **từ chối ghi đè migration đã có** (checksum Flyway);
+  chỉ dùng `--rewrite-migration` khi migration chưa chạy ở DB nào.
+
+### legal-2026-11-28-r2 (V74)
+
+Chỉ sửa chính sách quyền riêng tư (VI + EN): bổ sung Vercel (trang chargeops.online), Google
+Fonts (console tải phông), Dify Cloud cho trợ lý AI của chủ trạm (câu hỏi + mã người dùng nội bộ,
+lịch sử hội thoại, nhà cung cấp mô hình AI) và ứng dụng AI bên ngoài chủ trạm tự kết nối qua MCP.
+18 tài liệu còn lại chỉ đổi nhãn phiên bản để cả bộ dùng một phiên bản. Đã thử trên PostgreSQL 16
+tạm: DB đang ở r1 → 20 hàng lên r2, seed sau đó không đổi gì; DB bkg067 → V73 rồi V74 lên r2;
+DB mới → V73/V74 bỏ qua, seed tạo 32 hàng; md5 khớp JSON.
 
 Kiểm chứng trên PostgreSQL 16 tạm (bản sao bảng `legal_documents` từ DB demo):
 DB có sẵn → 20 hàng được viết lại, 1 bản trùng bị ẩn, chạy seed sau đó không đổi gì,
