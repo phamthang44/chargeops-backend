@@ -5,6 +5,34 @@
 tự chạy script này khi khởi động. V25 được tách khi chưa chạy trên database nào
 theo xác nhận của chủ dự án. Sau khi V25 đã chạy, giữ nguyên file migration.
 
+## legal-2026-11-28-r1 — bản viết lại dễ đọc (28/11/2026)
+
+20 tài liệu chính cho tài xế, chủ trạm và nhân viên (10 VI + 10 EN) được viết lại
+bằng ngôn ngữ thường, bỏ mã luật nội bộ, bỏ mục "Căn cứ nghiệp vụ", dùng đúng tên
+nút/trang trên ứng dụng và chỉ nêu điều hệ thống thật sự làm.
+
+- **Nguồn duy nhất:** `legal-copy/legal-2026-11-28-r1/{vi,en}/*.md` + `manifest.json`.
+- **Sinh file:** `node scripts/legal/build-legal-copy.mjs` tạo
+  `V73__publish_plain_language_legal_copy.sql`, cập nhật các câu lệnh tương ứng trong
+  `seed-legal-documents.sql` và `legal-copy/published-legal-copy.json`.
+  `--check` báo lỗi nếu file sinh ra lệch nguồn. Không sửa tay ba file này.
+- **DB đã có dữ liệu:** Flyway V73 tự chạy khi backend khởi động (launcher demo build lại
+  backend mỗi lần chạy). V73 chỉ ghi đè hàng còn khớp ảnh chụp 28/11/2026; hàng Admin đã
+  sửa được giữ nguyên và báo `WARNING` trong log. `owner-payout-and-adjustment-policy`
+  (trùng nguyên văn với tài liệu sổ đối soát, tên gợi ý tính năng chi trả không tồn tại)
+  bị ẩn, không xóa.
+- **DB mới:** V73 không có gì để sửa; chạy seed một lần như bên dưới (32 tài liệu).
+- **Kiểm tra:** `launchers/demo/start.bat` gọi `launchers/demo/verify-legal-copy.ps1` sau khi
+  stack chạy, so phiên bản API trả về với `published-legal-copy.json` (chỉ cảnh báo).
+- Frontend lấy cùng nội dung bằng `node scripts/sync-legal-copy.mjs` trong `chargeops-frontend`.
+- Muốn sửa tiếp: tạo thư mục phiên bản mới và migration mới. Không sinh lại V73 sau khi
+  đã chạy ở bất kỳ DB nào (checksum Flyway).
+
+Kiểm chứng trên PostgreSQL 16 tạm (bản sao bảng `legal_documents` từ DB demo):
+DB có sẵn → 20 hàng được viết lại, 1 bản trùng bị ẩn, chạy seed sau đó không đổi gì,
+chạy lại V73 không đổi gì; hàng bị sửa tay được giữ kèm cảnh báo; DB mới → V73 bỏ qua,
+seed tạo 32 hàng; md5 nội dung trong DB khớp JSON đã công bố.
+
 ## Chạy script
 
 1. Cho backend/Flyway áp dụng V25 trên database cần dùng.

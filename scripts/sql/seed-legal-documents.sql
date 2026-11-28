@@ -1,4 +1,5 @@
 -- ChargeOps: manual legal/business catalog, UTF-8; not a Flyway migration.
+-- legal-2026-11-28-r1: listed slugs are generated from legal-copy/legal-2026-11-28-r1/ by scripts/legal/build-legal-copy.mjs.
 -- Apply V25 first. Execute the WHOLE file in a fresh session.
 -- psql -X -v ON_ERROR_STOP=1 -d chargeops -f scripts/sql/seed-legal-documents.sql
 -- Rerun deliberately overwrites editorial fields of the listed slugs.
@@ -50,123 +51,179 @@ INSERT INTO chargeops_legal_seed VALUES (
 'TERMS_OF_SERVICE',
 'ALL',
 'Điều khoản dịch vụ',
-'ChargeOps Terms of Service',
-'Điều khoản sử dụng ChargeOps: tài khoản, đặt gói sạc theo thời gian, thanh toán mô phỏng, hủy và hoàn tiền theo chính sách v4.9, check-in bằng mã QR.',
+'ChargeOps · Tài xế',
+'Quy định khi tài xế dùng ChargeOps: đặt chỗ, thanh toán, hủy và hoàn tiền, check-in bằng mã QR và báo sự cố.',
 $document$# Điều khoản dịch vụ ChargeOps
 
-> Phạm vi: Diễn giải nghiệp vụ theo ChargeOps Vault, đối chiếu 08/09/2026; cập nhật phạm vi tài chính theo #34/#37 ngày 08/10/2026. Các luồng Booking–Payment được mô tả theo thiết kế v4.9; tài liệu không xác nhận mọi chức năng đã triển khai. Quyền thao tác và tham số từng giao dịch căn cứ dữ liệu hệ thống trả về.
+> **Bản demo đồ án tốt nghiệp.** ChargeOps là sản phẩm đồ án, không phải dịch vụ thương mại. Thanh toán và hoàn tiền chạy trên môi trường thử nghiệm, nên không có tiền thật bị trừ hay chuyển đi. Trạng thái trụ sạc và phiên sạc cũng là mô phỏng.
 
+Khi tạo tài khoản và dùng ứng dụng ChargeOps, bạn đồng ý với các điều khoản dưới đây. Văn bản này viết cho tài xế. Chủ trạm có thỏa thuận riêng là "Thỏa thuận cấp phép & vận hành trạm sạc".
 
-Chào mừng bạn đến với nền tảng quản trị và đặt chỗ trạm sạc xe điện **ChargeOps**. Bằng việc đăng ký tài khoản và sử dụng dịch vụ trên ứng dụng di động hoặc cổng thông tin web, bạn đồng ý tuân thủ các điều khoản được quy định dưới đây.
+## Tóm tắt nhanh
 
----
+- Đặt trước ít nhất **60 phút**, cho hôm nay hoặc ngày mai.
+- Sau khi bấm đặt, bạn có **10 phút** để thanh toán. Quá hạn thì lượt đặt tự hết hạn.
+- Đổi ý: hủy trong **10 phút đầu sau khi thanh toán thành công** (và trước giờ bắt đầu) thì được hoàn **100%**. Sau mốc đó, hủy không được hoàn tiền.
+- Quét mã QR để check-in **chậm nhất 15 phút trước giờ kết thúc**. Không check-in kịp thì lượt đặt bị hủy do vắng mặt và không được hoàn tiền.
+- Trạm gặp sự cố đã được xác nhận: bạn được hoàn **100% giá gói**.
 
-### 1. Tài khoản và phân quyền người dùng
-1. Tài khoản tài xế (**DRIVER**), chủ trạm (**OWNER**), nhân viên vận hành (**STAFF**) và quản trị viên (**ADMIN**) được cấp vai trò theo chức năng. Staff là vai trò tài khoản riêng, được tạo qua quy trình mời. Phân công còn **ACTIVE** xác định trạm mà nhân viên được phép vận hành; role **STAFF** không tự cấp quyền tại mọi trạm. Tài khoản **DRIVER** hiện hữu có thể được chuyển sang **STAFF** qua luồng phân công tương thích.
-2. Hệ thống quản lý phiên đăng nhập và truy cập API bằng giao thức **OpenID Connect (OIDC)** kết hợp kiểm soát phân quyền chặt chẽ theo vai trò (RBAC) và phân công trạm cụ thể.
-3. Người dùng có trách nhiệm bảo mật thông tin đăng nhập và thiết bị của mình, đồng thời báo cho bộ phận hỗ trợ khi phát hiện truy cập hoặc giao dịch bất thường.
+## 1. Tài khoản
 
----
+1. Bạn đăng ký bằng email và mật khẩu, hoặc bằng tài khoản Google nếu trang đăng nhập có lựa chọn này. Họ tên, số điện thoại và ảnh đại diện bổ sung trong Hồ sơ sau khi đăng nhập.
+2. Giữ bí mật mật khẩu và không cho người khác dùng tài khoản của bạn. Mọi lượt đặt và thanh toán từ tài khoản của bạn được xem là do bạn thực hiện.
+3. Nếu thấy đăng nhập hoặc giao dịch lạ, hãy đổi mật khẩu và gửi phiếu hỗ trợ loại "Tài khoản".
+4. Quản trị viên ChargeOps có thể tạm khóa tài khoản dùng để gian lận, giả mạo giao dịch, lách kiểm tra check-in hoặc gây hại cho trạm. Lý do khóa được ghi lại trong hệ thống.
 
-### 2. Sử dụng tài khoản an toàn
-1. Người dùng không chia sẻ mật khẩu, mã xác thực hoặc thông tin phiên đăng nhập cho người khác.
-2. Không sử dụng tài khoản để truy cập dữ liệu ngoài phạm vi được cấp quyền, giả mạo giao dịch hoặc can thiệp trái phép vào hoạt động của trạm.
+## 2. Đặt chỗ
 
----
+1. Bạn chọn trạm, cổng sạc, ngày (hôm nay hoặc ngày mai), giờ bắt đầu và thời lượng.
+2. Giờ bắt đầu phải cách hiện tại ít nhất 60 phút và rơi vào mốc tròn 30 phút (10:00, 10:30, 11:00…). Ví dụ: lúc 09:10, giờ sớm nhất bạn đặt được là 10:30.
+3. Thời lượng tối thiểu 30 phút và tăng theo bước 30 phút. Mức tối đa hiện ra khi bạn chọn giờ. Toàn bộ thời gian sạc phải nằm trong giờ mở cửa của trạm. Phiên có thể kéo qua nửa đêm nếu trạm vẫn mở.
+4. Hãy chọn cổng có loại đầu sạc hợp với xe của bạn (CCS2, CHAdeMO, Type 2 hoặc GB/T). Hệ thống không kiểm tra xe của bạn, nên chọn nhầm loại đầu sạc không được tính là sự cố trạm.
+5. Bạn có thể đặt nhiều cổng trùng giờ. Ứng dụng sẽ cảnh báo nhưng không chặn. Mỗi lượt đặt được tính tiền và xử lý riêng.
+6. Số cổng trống và trạng thái "đang mở" trên danh sách trạm chỉ đúng tại lúc bạn xem. Cổng chỉ được giữ cho bạn khi lượt đặt được tạo thành công.
 
-### 3. Đặt khung giờ sạc và giữ chỗ (Booking)
-1. Tài xế lựa chọn trạm, cổng sạc (Connector) và gói thời gian. Ngày bắt đầu được chọn là hôm nay hoặc ngày mai; đặt trước ít nhất **60 phút**, giờ bắt đầu theo bước **30 phút**. Thời lượng có sàn **30 phút** và tăng theo bước **30 phút**; giới hạn áp dụng cụ thể được hiển thị khi đặt chỗ. Phiên có thể kéo dài qua ngày nếu đáp ứng giờ hoạt động của trạm.
-2. Hệ thống kiểm tra điều kiện hoạt động của trạm, hiệu lực license, thiết bị, biểu giá, giờ hoạt động và lịch trống trước khi nhận đặt chỗ. Các yêu cầu đồng thời trên cùng cổng sạc được kiểm soát để tránh giữ chỗ chồng lấn.
-3. Đặt chỗ mới ở trạng thái **Chờ thanh toán (PENDING)** và được giữ trong **10 phút kể từ lúc tạo**. Khi đến hạn mà thanh toán chưa được hệ thống xác nhận hợp lệ, đặt chỗ hết hạn (**EXPIRED**) và không còn giữ khung giờ. Khoản thanh toán đến muộn được đối soát riêng, không tự khôi phục đặt chỗ đã hết hạn.
+## 3. Giá và thanh toán
 
----
+1. Bạn trả trước toàn bộ **giá gói thời gian**. Không đặt cọc, không tính lại theo số kWh thực nhận, không có phí dịch vụ hay hoa hồng.
+2. Giá gói được ước tính từ công suất cổng, thời lượng và biểu giá theo khung giờ do chủ trạm đặt. Nếu phiên đi qua nhiều khung giá, mỗi phần được tính theo giá của khung đó rồi cộng lại.
+3. Lượng điện ước tính chỉ dùng để tính giá. Xe của bạn có thể nhận ít hơn, tùy xe và mức pin, nhưng giá gói không đổi theo lượng điện thực nhận.
+4. Giá trên màn hình chọn giờ là giá dự tính. Khi bạn bấm đặt, hệ thống tính lại. Nếu giá khác, bạn phải xem và đồng ý lại thì lượt đặt mới được tạo.
+5. Lượt đặt mới ở trạng thái "Chờ xác nhận" và được giữ **10 phút kể từ lúc bạn bấm đặt**. Thanh toán lại không cộng thêm thời gian. Hết 10 phút mà thanh toán chưa được xác nhận, lượt đặt chuyển sang "Hết hạn giữ chỗ" và cổng được nhả cho người khác.
+6. Lượt đặt chỉ chắc chắn được giữ khi ứng dụng hiện "Đã xác nhận". Trang báo thành công của cổng thanh toán, hay việc bạn quay lại ứng dụng, chưa đủ để kết luận.
+7. Tiền đến trễ, thiếu, dư hoặc sai nội dung không tự kích hoạt lại lượt đặt đã hết hạn. Khoản đó được ghi nhận để đối soát riêng.
+8. Giá đã chốt lúc đặt được giữ nguyên, kể cả khi chủ trạm đổi biểu giá sau đó.
 
-### 4. Thanh toán và chính sách hủy, hoàn tiền
-1. Tài xế thanh toán đủ giá gói thời gian trước khi sử dụng, không đặt cọc và không quyết toán theo điện năng thực đo. ChargeOps không thu phí dịch vụ hoặc hoa hồng trên booking. Trong phạm vi demo hiện tại, thu tiền và hoàn tiền được mô phỏng; không có chi trả cho chủ trạm trong phạm vi hiện tại; xác nhận trong demo không phải bằng chứng chuyển tiền qua ngân hàng thật.
-2. **Ân hạn hủy 10 phút** được tính từ lần đầu hệ thống xác nhận thanh toán hợp lệ, khác với thời hạn giữ chỗ tính từ lúc tạo. Đặt chỗ **CONFIRMED**, chưa check-in, được hoàn **100% giá gói** khi yêu cầu hủy được hệ thống xử lý **trước cả hai mốc**: hết 10 phút ân hạn và giờ bắt đầu đã đặt. Tại đúng một trong hai mốc này, quyền hoàn do đổi ý không còn áp dụng.
-3. Sau ân hạn, tài xế vẫn có thể hủy khi đặt chỗ còn **CONFIRMED**, nhưng hoàn **0%** do đổi ý. Vắng mặt (No-show) cũng hoàn **0%**, trừ trường hợp được xác nhận là lỗi trạm theo khoản dưới. Nếu số tiền hoàn thay đổi so với lúc xem trước, tài xế phải xác nhận lại trước khi hủy.
-4. **Sự cố trạm được xác nhận** đủ điều kiện hoàn **100% giá gói** trong phạm vi MVP, kể cả sự cố giữa phiên hoặc được xác nhận sau khi đặt chỗ bị ghi nhận no-show. Không hoàn trùng phần giá gói đã hoàn; khoản thanh toán dư được đối soát riêng.
-5. Xác nhận quyền được hoàn và thực hiện hoàn tiền là hai bước riêng. Việc hủy thành công hoặc đóng phiếu hỗ trợ không đồng nghĩa khoản hoàn đã hoàn tất; người dùng theo dõi trạng thái hoàn tiền của giao dịch.
+## 4. Hủy do đổi ý và hoàn tiền
 
----
+1. **Chưa thanh toán**: bạn có thể hủy lượt đặt đang "Chờ xác nhận" và không mất tiền, vì bạn chưa trả.
+2. **Đã thanh toán**: bạn được hoàn **100% giá gói** nếu hệ thống nhận yêu cầu hủy trước mốc **đến sớm hơn** trong hai mốc sau:
+   - 10 phút sau lúc thanh toán của bạn được xác nhận;
+   - giờ bắt đầu đã đặt.
+3. Từ mốc đó trở đi, bạn vẫn hủy được (để nhả cổng cho người khác) nhưng được hoàn **0%**. Nút hủy đóng lại khi hết hạn check-in.
+4. Ví dụ: bạn bấm đặt lúc 08:50, thanh toán được xác nhận lúc 08:58, phiên bắt đầu lúc 11:00. Hạn thanh toán là 09:00. Hạn hủy được hoàn đủ là 09:08. Hủy lúc 09:07 được hoàn 100%. Từ 09:08 trở đi được hoàn 0%.
+5. Mốc được tính theo lúc máy chủ nhận yêu cầu, không theo giờ trên điện thoại. Nếu số tiền hoàn thay đổi đúng lúc bạn bấm, lượt đặt **chưa bị hủy**: ứng dụng hiện số tiền mới để bạn xác nhận lại.
+6. Không có mức hoàn 50% và không hoàn theo số phút chưa dùng. Rút sạc hoặc kết thúc sớm không làm giảm giá gói.
+7. "Đã hủy" không có nghĩa là tiền đã về. Khoản hoàn có trạng thái riêng, bạn xem trong chi tiết lượt đặt.
 
-### 5. Check-in QR và Trạng thái phần cứng
-1. Tài xế quét mã QR hợp lệ của đúng cổng sạc đã đặt và xác nhận check-in trên ứng dụng. Quét mã hoặc xem trước thông tin chưa đồng nghĩa check-in thành công; hệ thống còn kiểm tra đặt chỗ, thời hạn và mã xác nhận. Nếu mã hết hạn hoặc đã được sử dụng, tài xế cần quét lại theo hướng dẫn.
-2. Check-in được phép từ giờ bắt đầu đã đặt đến **trước thời điểm kết thúc đã đặt trừ 15 phút**. Tại đúng hạn chót này, đặt chỗ **CONFIRMED** chưa check-in bị ghi nhận vắng mặt (**CANCELLED**, lý do **NO_SHOW**). Đến muộn không làm lùi giờ kết thúc hoặc kéo dài phiên.
-3. Trong phạm vi dự án hiện tại, trạng thái thiết bị và phiên sạc được mô phỏng theo mô hình trạng thái logic (Simulated Hardware State).
+## 5. Check-in và phiên sạc
 
----
+1. Đến trạm, quét mã QR dán trên **đúng cổng đã đặt**, kiểm tra thông tin trên màn hình xem trước, rồi bấm xác nhận. Chỉ quét mã thôi thì chưa phải là đã check-in.
+2. Bạn check-in được từ giờ bắt đầu đến **trước** mốc "giờ kết thúc trừ 15 phút". Ví dụ phiên 14:00–15:00: check-in từ 14:00 đến trước 14:45. Với phiên 30 phút 14:00–14:30, bạn chỉ có 15 phút đầu để check-in.
+3. Không check-in kịp, lượt đặt chuyển sang "Đã hủy" với lý do vắng mặt và **không được hoàn tiền**, trừ khi sau đó xác nhận được là trạm gặp sự cố (mục 6).
+4. Đến muộn không kéo dài phiên: giờ kết thúc giữ nguyên.
+5. Phiên tự kết thúc đúng giờ kết thúc. Kết thúc sớm không được hoàn phần thời gian còn lại.
+6. Sau khi check-in, bạn không thể hủy để lấy lại tiền. Nếu có sự cố trong phiên, hãy báo theo mục 6.
+7. Mã check-in có thời hạn. Nếu mã đã hết hạn hoặc đã được dùng, hãy quét lại mã của đúng cổng. Không dùng mã của cổng khác và không chia sẻ mã để lách kiểm tra.
 
-### 6. Hỗ trợ sự cố và giải quyết khiếu nại
-1. Người dùng có thể tạo phiếu yêu cầu hỗ trợ (Ticket) đối với các sự cố liên quan đến giao dịch, thanh toán, tài khoản hoặc lỗi thiết bị tại trạm.
-2. Chủ trạm và nhân viên được phân công còn hiệu lực tiếp nhận vấn đề vận hành trong phạm vi trạm. Owner quyết định trách nhiệm thường lệ và thử lại hoàn Simulator khi hệ thống cho phép; Admin chỉ rà chính sách tài chính trong vụ việc cụ thể đã chuyển lên. Staff ghi nhận bằng chứng kỹ thuật, không quyết định hoặc thực hiện hoàn tiền.
+## 6. Khi trạm gặp sự cố
 
-## Căn cứ nghiệp vụ
-- ChargeOps Vault: Booking/README.
-- ChargeOps Vault: Booking/01-backend-design.
-- ChargeOps Vault: Booking/06-bkg-002-system-config-and-booking-policy.$document$,
-'bkg067-2026-11-17-r1',
-'vi'
-);
+1. Nếu cổng không hoạt động, trạm đóng cửa trong giờ đã đặt, hoặc phiên bị ngắt do thiết bị, hãy vào "Hỗ trợ & Báo sự cố" và gửi phiếu loại "Sự cố sạc pin" cho lượt đặt đó. Đừng dùng hủy do đổi ý, vì khi đó bạn chỉ được hoàn theo mục 4.
+2. Nhân viên trạm ghi nhận tình trạng kỹ thuật. Chủ trạm quyết định đây có phải lỗi trạm hay không.
+3. Bạn có thể yêu cầu Quản trị viên ChargeOps xem xét khi trạm chưa trả lời sau **24 giờ** kể từ tin nhắn gần nhất của bạn, hoặc khi trạm kết luận không phải lỗi thiết bị mà bạn không đồng ý. Quản trị viên có thể xác định bạn được hoàn tiền, kể cả khi chủ trạm không đồng ý.
+4. Khi lỗi trạm được xác nhận, bạn được hoàn **100% giá gói**, kể cả khi sự cố xảy ra giữa phiên hoặc lượt đặt đã bị tính vắng mặt. Mỗi lượt đặt được hoàn tối đa một lần giá gói.
+5. Phiếu hỗ trợ đã đóng không có nghĩa là tiền đã được hoàn. Hãy xem trạng thái khoản hoàn trong chi tiết lượt đặt.
+
+## 7. Hỗ trợ
+
+1. Mọi yêu cầu về sự cố, đặt chỗ, thanh toán, tài khoản hoặc dữ liệu cá nhân, bạn gửi qua "Hỗ trợ & Báo sự cố" trong ứng dụng.
+2. Bạn theo dõi tiến độ và trao đổi trong "Phiếu hỗ trợ của tôi".
+
+## 8. Thay đổi điều khoản
+
+1. Phiên bản và ngày cập nhật hiện ở đầu văn bản này.
+2. Lượt đặt đã tạo giữ nguyên giá, các mốc thời gian và mức hoàn đã chốt lúc đặt. Điều khoản mới chỉ áp dụng cho lượt đặt tạo sau đó.$document$,
+'legal-2026-11-28-r1','vi');
 
 -- English translation of terms-of-service; shares the revision with the Vietnamese source.
 INSERT INTO chargeops_legal_seed VALUES (
-'terms-of-service-en','TERMS_OF_SERVICE','ALL','Terms of Service','ChargeOps Terms of Service',
-'Account roles, station-scoped access, time-package bookings, Simulator payments and refunds, QR check-in, and support responsibilities.',
+'terms-of-service-en',
+'TERMS_OF_SERVICE',
+'ALL',
+'Terms of Service',
+'ChargeOps · Drivers',
+'Rules for drivers using ChargeOps: booking, payment, cancellation and refunds, QR check-in and reporting incidents.',
 $document$# ChargeOps Terms of Service
 
-> Scope: This document summarizes ChargeOps booking and payment rules under Booking v4.9. It does not confirm that every described function is available in every runtime. The system response and the saved terms of each transaction determine applicable actions and parameters.
+> **Final-year project demo.** ChargeOps is a student project, not a commercial service. Payments and refunds run in a test environment, so no real money is charged or transferred. Charger and charging-session states are also simulated.
 
-Welcome to **ChargeOps**, a platform for managing and booking electric vehicle charging stations. By registering for an account and using our mobile app or web portal, you agree to follow these terms.
+By creating an account and using the ChargeOps app, you agree to the terms below. These terms are written for drivers. Station owners have a separate agreement: the "Station Owner License and Operation Agreement".
 
----
+## Quick summary
 
-### 1. Accounts and roles
-1. Drivers (**DRIVER**), station owners (**OWNER**), operating staff (**STAFF**), and administrators (**ADMIN**) receive account roles according to their functions. **STAFF** is a distinct account role created through an invitation process. An **ACTIVE** station assignment determines which station a staff member may operate; the **STAFF** role alone does not grant access to every station. Existing **DRIVER** accounts may be promoted to **STAFF** through the compatible assignment flow.
-2. Sign-in and API access use OpenID Connect (OIDC) together with role-based access control (RBAC) and station-specific assignments.
-3. Users must protect their credentials and devices and notify support if they suspect unauthorized access or activity.
+- Book at least **60 minutes** ahead, for today or tomorrow.
+- After you tap Book, you have **10 minutes** to pay. If you miss it, the booking expires.
+- Change of mind: cancel within **the first 10 minutes after your payment is confirmed** (and before the start time) for a **100%** refund. After that, cancelling gives no refund.
+- Scan the QR code to check in **no later than 15 minutes before the end time**. If you miss it, the booking is cancelled as a no-show with no refund.
+- A confirmed station failure gets you a **100% refund of the package price**.
 
----
+## 1. Your account
 
-### 2. Account security
-1. Do not share passwords, authentication codes, or session credentials with others.
-2. Do not use an account to access data outside its authorized scope, falsify transactions, or interfere with station operations.
+1. You sign up with an email address and password, or with a Google account when the sign-in page offers it. You add your name, phone number and profile photo in Profile after signing in.
+2. Keep your password secret and do not let anyone else use your account. Bookings and payments made from your account are treated as yours.
+3. If you notice an unfamiliar sign-in or transaction, change your password and send a support ticket in the "Account" category.
+4. A ChargeOps administrator may suspend an account used for fraud, fake transactions, bypassing check-in or harming a station. The reason is recorded in the system.
 
----
+## 2. Booking
 
-### 3. Charging bookings and time slots
-1. Drivers choose a station, connector, start date, start time, and time package. The start date must be today or tomorrow; bookings must be made at least **60 minutes** in advance, in **30-minute** increments. The minimum duration is **30 minutes**, also in **30-minute** increments. The applicable limit is shown during booking. A session may cross midnight if the station schedule allows it.
-2. Before accepting a booking, the system checks station availability, license, equipment, rates, operating hours, and open time slots. Concurrent requests for the same connector are controlled to prevent overlapping bookings.
-3. A new booking starts as **PENDING** and holds the slot for **10 minutes from creation**. If valid payment is not confirmed before the hold expires, the booking becomes **EXPIRED** and releases the slot. A late payment is reconciled separately and does not automatically restore the expired booking.
+1. You choose a station, a connector, a date (today or tomorrow), a start time and a duration.
+2. The start time must be at least 60 minutes from now and fall on a 30-minute mark (10:00, 10:30, 11:00…). Example: at 09:10, the earliest start you can book is 10:30.
+3. The minimum duration is 30 minutes, in 30-minute steps. The maximum is shown when you pick a time. The whole session must fall within the station's opening hours; it may run past midnight if the station stays open.
+4. Choose a connector type that fits your vehicle (CCS2, CHAdeMO, Type 2 or GB/T). The system does not check your vehicle, so choosing the wrong connector type is not a station failure.
+5. You may book several connectors for overlapping times. The app warns you but does not block it. Each booking is charged and handled separately.
+6. Free-connector counts and "open now" labels in the station list are only accurate when you view them. A connector is held for you only once your booking is created.
 
----
+## 3. Price and payment
 
-### 4. Payment, cancellation, and refunds
-1. Drivers pay the full time-package price before use. The service does not require a deposit or settle charges by metered energy. ChargeOps does not collect a service fee or booking commission. In the current demo scope, collections and refunds are simulated; there is no Owner payout, and a demo confirmation is not proof of a real bank transfer.
-2. The default **10-minute cancellation grace period** starts at the first valid payment confirmation. It is separate from the payment hold that starts when a booking is created. A **CONFIRMED** booking without check-in receives a **100% package-price refund** only when the server processes the cancellation before both the grace-period deadline and the scheduled start time. At either deadline, the change-of-mind refund no longer applies.
-3. After the grace period, a **CONFIRMED** booking may still be cancelled for a change of mind, but the refund is **0%**. A no-show also receives **0%**, except when station failure is confirmed under the rule below. If the refund amount has changed since preview, the driver must consent again before cancellation.
-4. A **confirmed station failure** may qualify for a **100% package-price refund** within the MVP, including a failure during a session or one confirmed after a no-show. The same package price is not refunded twice; excess payment is reconciled separately.
-5. Refund eligibility and refund execution are separate steps. A successful cancellation or a closed support ticket does not mean a refund has completed. Users should check the transaction refund status.
+1. You prepay the full **time-package price**. There is no deposit, no settlement by measured kWh, and no service fee or commission.
+2. The package price is estimated from the connector's power, the duration and the owner's time-of-use rates. If the session spans several rate periods, each part is priced at its own rate and the parts are added together.
+3. The estimated energy is only used to set the price. Your vehicle may receive less, depending on the vehicle and battery level, but the package price does not change with the energy delivered.
+4. The price on the time picker is an estimate. When you tap Book, the system recalculates it. If the price differs, you must review and accept it again before the booking is created.
+5. A new booking shows "Pending" and is held for **10 minutes from when you tap Book**. Retrying payment does not add time. If payment is not confirmed within 10 minutes, the booking becomes "Hold expired" and the connector is released.
+6. Your booking is only secured once the app shows "Confirmed". A payment provider's success page, or returning to the app, is not enough on its own.
+7. Late, short, excess or mismatched payments do not reactivate an expired booking. They are recorded and reconciled separately.
+8. The price fixed at booking stays the same, even if the owner changes rates later.
 
----
+## 4. Change-of-mind cancellation and refunds
 
-### 5. QR check-in and equipment status
-1. Drivers scan a valid QR code for the booked connector and confirm check-in in the app. Scanning or previewing the details alone does not mean check-in succeeded; the system also checks the booking, deadline, and confirmation code. If the code expires or has already been used, follow the app instructions to scan again.
-2. Check-in is allowed from the scheduled start until **before the scheduled end time minus 15 minutes**. At the cutoff, a **CONFIRMED** booking without check-in is recorded as a no-show (**CANCELLED**, reason **NO_SHOW**). Late arrival does not move the scheduled end or extend the session.
-3. In the current project scope, equipment and charging-session states are simulated logical states.
+1. **Before payment**: you can cancel a booking that is "Pending" at no cost, because you have not paid.
+2. **After payment**: you get a **100% refund of the package price** if the system receives your cancellation before the **earlier** of:
+   - 10 minutes after your payment is confirmed;
+   - the booked start time.
+3. From that point on you can still cancel (to free the connector for others), but the refund is **0%**. Cancellation closes at the check-in deadline.
+4. Example: you tap Book at 08:50, payment is confirmed at 08:58 and the session starts at 11:00. The payment deadline is 09:00. The full-refund deadline is 09:08. Cancelling at 09:07 refunds 100%; from 09:08 the refund is 0%.
+5. Deadlines follow the time the server receives your request, not your phone's clock. If the refund amount changes while you tap, the booking is **not cancelled**: the app shows the new amount and asks you to confirm again.
+6. There is no 50% refund and no refund for unused minutes. Unplugging or ending early does not reduce the package price.
+7. "Cancelled" does not mean the money has arrived. The refund has its own status in the booking details.
 
----
+## 5. Check-in and the charging session
 
-### 6. Support and incident responsibility
-1. Users may submit a support ticket about a transaction, payment, account, or station-equipment issue.
-2. The Owner and staff with an active assignment may handle operational issues within the assigned station. The Owner handles ordinary responsibility decisions and may retry a Simulator refund when permitted. Admin reviews financial policy only in a specific escalated case. Staff record technical evidence but do not decide or execute refunds.
+1. At the station, scan the QR code on **the exact connector you booked**, check the details on the preview screen, then confirm. Scanning alone is not a check-in.
+2. You can check in from the start time until **before** "end time minus 15 minutes". Example: for 14:00–15:00, check in from 14:00 until before 14:45. For a 30-minute session from 14:00 to 14:30, you only have the first 15 minutes.
+3. If you miss check-in, the booking becomes "Cancelled" for a no-show and is **not refunded**, unless a station failure is confirmed later (section 6).
+4. Arriving late does not extend your session; the end time stays the same.
+5. The session ends automatically at the end time. Ending early does not refund the remaining time.
+6. After check-in you cannot cancel to get your money back. If something goes wrong during the session, report it as described in section 6.
+7. Check-in codes expire. If a code has expired or has already been used, scan the correct connector's code again. Do not use another connector's code or share codes to get around the checks.
 
-## Business references
-- ChargeOps Vault: glossary-and-business-rules-ssot, BR-ACC-01 supersession.
-- ChargeOps Vault: Station/staff-operations-backend-rebaseline-2026-10-05.vi, STAFF role, invitation, and assignment.
-- ChargeOps Vault: Booking/README, Booking/01-backend-design, and Booking/06-bkg-002-system-config-and-booking-policy.$document$,
-'bkg067-2026-11-17-r1','en'
-);
+## 6. When a station fails
+
+1. If the connector does not work, the station is closed during your booked time, or the equipment cuts your session, open "Support & Tickets" and send a ticket in the "Charging Issue" category for that booking. Do not use change-of-mind cancellation, because that only refunds under section 4.
+2. Station staff record the technical condition. The station owner decides whether it is a station failure.
+3. You can ask a ChargeOps administrator to review the ticket if the station has not replied **24 hours** after your last message, or if the station concludes it was not an equipment fault and you disagree. The administrator may decide you are entitled to a refund even if the owner disagrees.
+4. When a station failure is confirmed, you get a **100% refund of the package price**, even if the failure happened mid-session or the booking had already been marked as a no-show. Each booking is refunded at most once.
+5. A closed support ticket does not mean the refund has been paid. Check the refund status in the booking details.
+
+## 7. Support
+
+1. Send any request about incidents, bookings, payments, your account or your personal data through "Support & Tickets" in the app.
+2. Follow progress and reply in "My Support Tickets".
+
+## 8. Changes to these terms
+
+1. The version and update date are shown at the top of this document.
+2. Existing bookings keep the price, deadlines and refund terms fixed when they were created. New terms apply only to bookings created afterwards.$document$,
+'legal-2026-11-28-r1','en');
 
 -- Source: docs/ChargeOps/Booking/08-legal-documents-ssot-and-pragmatic-search.md
 -- Source: docs/ChargeOps/Booking/01-backend-design.md
@@ -175,97 +232,179 @@ INSERT INTO chargeops_legal_seed VALUES (
 'PRIVACY_POLICY',
 'ALL',
 'Chính sách bảo mật dữ liệu',
-'ChargeOps Privacy & Data Security',
-'Mô tả dữ liệu phục vụ tài khoản, đặt chỗ, check-in và hỗ trợ; mục đích sử dụng và phạm vi truy cập theo quyền trên ChargeOps.',
+'ChargeOps · Dữ liệu cá nhân',
+'ChargeOps thu dữ liệu gì, dùng để làm gì, ai được xem, chia sẻ với dịch vụ nào và bạn có quyền gì.',
 $document$# Chính sách bảo mật dữ liệu ChargeOps
 
-> Phạm vi: Diễn giải nghiệp vụ theo ChargeOps Vault, đối chiếu 08/09/2026; cập nhật phạm vi tài chính theo #34/#37 ngày 08/10/2026. Các luồng Booking–Payment được mô tả theo thiết kế v4.9; tài liệu không xác nhận mọi chức năng đã triển khai. Quyền thao tác và tham số từng giao dịch căn cứ dữ liệu hệ thống trả về.
+> **Bản demo đồ án tốt nghiệp.** ChargeOps là sản phẩm đồ án, không phải dịch vụ thương mại. Thanh toán chạy trên môi trường thử nghiệm và ChargeOps không thu số thẻ ngân hàng của bạn.
 
+Chính sách này giải thích ChargeOps thu dữ liệu gì khi bạn dùng ứng dụng tài xế hoặc cổng quản lý, dùng để làm gì, ai được xem và bạn có những quyền gì. Bên chịu trách nhiệm về dữ liệu là nhóm phát triển đồ án ChargeOps. Bạn liên hệ với chúng tôi qua phiếu hỗ trợ trong ứng dụng.
 
-Chính sách bảo mật này quy định cách thức ChargeOps thu thập, lưu trữ, xử lý và bảo vệ dữ liệu cá nhân cùng lịch sử giao dịch của người dùng khi sử dụng dịch vụ của chúng tôi.
+## Tóm tắt nhanh
 
----
+- Chúng tôi chỉ thu dữ liệu cần cho tài khoản, đặt chỗ, check-in và hỗ trợ.
+- Không bán dữ liệu, không gắn quảng cáo hay công cụ theo dõi hành vi.
+- Vị trí chỉ dùng để tìm trạm gần và chỉ đường, không lưu vào hồ sơ của bạn.
+- Camera chỉ dùng để quét mã QR check-in và chụp ảnh đại diện khi bạn muốn.
+- Họ tên, số điện thoại và ảnh đại diện bạn tự sửa trong Hồ sơ. Muốn xóa tài khoản, bạn gửi phiếu hỗ trợ loại "Tài khoản".
 
-### 1. Dữ liệu tài khoản
-1. Thông tin tài khoản gồm họ tên, email, số điện thoại và quyền truy cập được sử dụng để đăng nhập, liên lạc và vận hành dịch vụ.
-2. Người dùng cần bảo mật thông tin đăng nhập và báo cho bộ phận hỗ trợ khi nghi ngờ tài khoản bị truy cập trái phép.
+## 1. Dữ liệu chúng tôi thu
 
----
+1. **Tài khoản**: email, họ tên, số điện thoại, vai trò (tài xế, chủ trạm, nhân viên trạm, quản trị viên) và trạng thái tài khoản.
+2. **Mật khẩu**: do hệ thống đăng nhập Keycloak quản lý. Máy chủ ứng dụng ChargeOps không nhận và không lưu mật khẩu của bạn.
+3. **Ảnh đại diện** (không bắt buộc): ảnh bạn chụp hoặc chọn từ thư viện ảnh.
+4. **Đặt chỗ**: trạm, cổng sạc, khung giờ, giá đã chốt, lịch sử check-in và phiên sạc.
+5. **Thanh toán và hoàn tiền**: số tiền, trạng thái, mã tham chiếu. Với chuyển khoản thử nghiệm, hệ thống lưu thông báo giao dịch mà cổng thanh toán gửi về (gồm nội dung chuyển khoản và dữ liệu gốc của thông báo) để đối soát.
+6. **Phiếu hỗ trợ**: nội dung bạn gửi, trao đổi với trạm và kết luận xử lý.
+7. **Vị trí** (khi bạn cho phép): tọa độ gửi kèm yêu cầu tìm trạm gần.
+8. **Nhật ký kỹ thuật**: máy chủ ghi thời gian, địa chỉ IP và đường dẫn của yêu cầu để vận hành và tìm lỗi.
 
-### 2. Mục đích sử dụng dữ liệu giao dịch
-1. Thông tin đặt chỗ, giá gói tại thời điểm đặt, trạng thái thanh toán, hoàn tiền và lịch sử check-in được sử dụng để cung cấp dịch vụ, đối soát và giải quyết khiếu nại.
-2. Nội dung phiếu hỗ trợ và kết luận sự cố được sử dụng để xác minh vấn đề và xác định cách xử lý phù hợp. Dữ liệu thanh toán mô phỏng phục vụ kiểm thử và trình diễn, không chứng minh có giao dịch ngân hàng thật.
+## 2. Dùng dữ liệu để làm gì
 
----
+- Đăng nhập và phân quyền theo vai trò.
+- Tạo, thanh toán và hủy lượt đặt, tính tiền hoàn và đối soát.
+- Gửi email thông báo về lượt đặt của bạn.
+- Xử lý phiếu hỗ trợ và khiếu nại.
+- Chúng tôi không dùng dữ liệu để quảng cáo và không bán dữ liệu cho bên nào.
 
-### 3. Phạm vi truy cập dữ liệu
-1. Tài xế truy cập đặt chỗ và phiếu hỗ trợ của mình. Chủ trạm truy cập dữ liệu thuộc trạm và thông tin tài chính của mình theo quyền được cấp.
-2. Nhân viên có phân công còn hiệu lực chỉ truy cập dữ liệu vận hành và phiếu hỗ trợ thuộc trạm được giao; quyền này không bao gồm số tiền, doanh thu, thông tin thanh toán hoặc tài khoản ngân hàng.
-3. Quản trị viên truy cập dữ liệu theo chức năng quản trị, hỗ trợ, giải quyết tranh chấp và đối soát. Quyền truy cập được kiểm tra tại máy chủ, không chỉ giới hạn bằng giao diện.
+## 3. Ai được xem dữ liệu của bạn
 
----
+1. **Bạn**: lượt đặt, khoản hoàn và phiếu hỗ trợ của chính bạn.
+2. **Chủ trạm**: lượt đặt, thanh toán và phiếu hỗ trợ tại trạm của họ, cùng thông tin cần để phục vụ bạn và xử lý khiếu nại.
+3. **Nhân viên trạm**: chỉ dữ liệu vận hành và phiếu hỗ trợ của trạm được phân công. Nhân viên không thấy số tiền, doanh thu hay thông tin thanh toán.
+4. **Quản trị viên ChargeOps**: dữ liệu cần cho quản trị, hỗ trợ và xử lý khiếu nại.
+5. Quyền được máy chủ kiểm tra ở từng yêu cầu, không chỉ dựa vào việc giao diện ẩn đi.
 
-### 4. Vị trí và quét mã QR
-1. Chức năng tìm trạm gần vị trí sử dụng tọa độ được cung cấp cho yêu cầu tìm kiếm. Mã QR được sử dụng để xác định cổng sạc và kiểm tra điều kiện check-in.
-2. Người dùng quản lý quyền vị trí và camera trong cài đặt thiết bị. Các chức năng cần quyền tương ứng có thể không sử dụng được khi quyền bị từ chối.
+## 4. Dịch vụ bên thứ ba
 
----
+- **Keycloak** (ChargeOps tự vận hành): đăng nhập. Nếu bạn đăng nhập bằng Google, Google xử lý thông tin đăng nhập theo chính sách của Google.
+- **Cloudflare**: chuyển tiếp kết nối tới máy chủ và phục vụ trang web.
+- **ImageKit**: lưu ảnh đại diện.
+- **Hostinger**: gửi email thông báo.
+- **SePay** (môi trường thử nghiệm): xử lý chuyển khoản thử nghiệm, nhận số tiền và mã tham chiếu của giao dịch.
+- **OpenStreetMap và CARTO**: cung cấp ảnh nền bản đồ. Họ nhận địa chỉ IP và khu vực bản đồ bạn đang xem.
+- **Mapbox**: khi bạn bấm chỉ đường, vị trí hiện tại của bạn và vị trí trạm được gửi thẳng từ thiết bị tới Mapbox để tính đường đi.
 
-### 5. Tra cứu và hỗ trợ về dữ liệu
-1. Người dùng có thể tra cứu dữ liệu trong phạm vi tài khoản và gửi yêu cầu hỗ trợ khi thông tin không chính xác hoặc có dấu hiệu bị truy cập trái phép.
-2. Yêu cầu liên quan đến chỉnh sửa hoặc xóa dữ liệu cần được xem xét cùng lịch sử giao dịch và các nghĩa vụ đang được xử lý; việc gửi yêu cầu không đồng nghĩa toàn bộ lịch sử đã được xóa.
+## 5. Vị trí và camera
 
-## Căn cứ nghiệp vụ
-- ChargeOps Vault: Booking/08-legal-documents-ssot-and-pragmatic-search.
-- ChargeOps Vault: Booking/01-backend-design.$document$,
-'bkg067-2026-11-17-r1',
-'vi'
-);
+1. Ứng dụng chỉ xin quyền vị trí khi bạn tìm trạm gần hoặc xem chỉ đường. Tọa độ không được lưu vào hồ sơ của bạn, nhưng có thể nằm tạm thời trong nhật ký kỹ thuật của máy chủ.
+2. Khi quét mã QR check-in, chỉ nội dung của mã được gửi lên máy chủ, không gửi hình ảnh.
+3. Camera cũng dùng để chụp ảnh đại diện, nếu bạn chọn chụp.
+4. Bạn có thể tắt quyền vị trí và camera trong cài đặt thiết bị. Khi đó bạn vẫn tìm trạm trên danh sách hoặc bản đồ được, nhưng cần camera để quét mã check-in.
+
+## 6. Bảo vệ dữ liệu
+
+1. Kết nối giữa ứng dụng và máy chủ dùng HTTPS.
+2. Máy chủ kiểm tra quyền truy cập theo vai trò và theo trạm được phân công.
+3. Không hệ thống nào an toàn tuyệt đối. Nếu nghi ngờ tài khoản bị truy cập trái phép, hãy đổi mật khẩu và báo cho chúng tôi qua phiếu hỗ trợ.
+
+## 7. Lưu trữ bao lâu
+
+1. Dữ liệu được lưu trong thời gian tài khoản của bạn còn tồn tại.
+2. Bản demo chưa có lịch tự động xóa dữ liệu cũ.
+3. Lịch sử lượt đặt, thanh toán và hoàn tiền được giữ lại để đối soát và xử lý khiếu nại.
+
+## 8. Quyền của bạn
+
+1. Xem lượt đặt, khoản hoàn và phiếu hỗ trợ của mình trong ứng dụng.
+2. Sửa họ tên, số điện thoại và ảnh đại diện trong Hồ sơ.
+3. Đổi mật khẩu qua trang tài khoản đăng nhập, có liên kết trong Hồ sơ.
+4. Yêu cầu xóa tài khoản bằng phiếu hỗ trợ loại "Tài khoản". Bản demo chưa có nút tự xóa và không xóa hẳn dữ liệu: Quản trị viên chuyển tài khoản sang trạng thái ngừng hoạt động, còn lịch sử lượt đặt, thanh toán và hoàn tiền vẫn được giữ để đối soát (mục 7).
+
+## 9. Thay đổi chính sách
+
+Phiên bản và ngày cập nhật hiện ở đầu văn bản này.$document$,
+'legal-2026-11-28-r1','vi');
 
 -- English translation of privacy-policy; shares the revision with the Vietnamese source.
 INSERT INTO chargeops_legal_seed VALUES (
-'privacy-policy-en','PRIVACY_POLICY','ALL','Data Privacy Policy','ChargeOps · Privacy',
-'How ChargeOps uses account, booking, check-in, and support data, including its purposes and access scope.',
+'privacy-policy-en',
+'PRIVACY_POLICY',
+'ALL',
+'Data Privacy Policy',
+'ChargeOps · Personal data',
+'What data ChargeOps collects, why, who can see it, which services receive it and what rights you have.',
 $document$# ChargeOps Data Privacy Policy
 
-> Scope: This policy describes how ChargeOps collects, stores, uses, and protects personal data and transaction history when users use the service. Access and applicable transaction details follow the system records and permissions.
+> **Final-year project demo.** ChargeOps is a student project, not a commercial service. Payments run in a test environment and ChargeOps does not collect your bank card number.
 
----
+This policy explains what data ChargeOps collects when you use the driver app or the management console, why we use it, who can see it and what rights you have. The ChargeOps project team is responsible for this data. You can contact us through a support ticket in the app.
 
-### 1. Account data
-1. Account details such as name, email address, phone number, and access role are used for sign-in, communication, and service operations.
-2. Users should protect their sign-in information and contact support if they suspect unauthorized account access.
+## Quick summary
 
----
+- We only collect what we need for accounts, bookings, check-in and support.
+- We do not sell data and we do not use advertising or behaviour-tracking tools.
+- Location is only used to find nearby stations and get directions; it is not saved to your profile.
+- The camera is only used to scan check-in QR codes and, if you want, to take a profile photo.
+- You can edit your name, phone number and profile photo yourself in Profile. To delete your account, send a support ticket in the "Account" category.
 
-### 2. Use of transaction data
-1. Booking details, the package price saved when a booking is made, payment and refund status, and check-in history are used to provide the service, reconcile transactions, and resolve complaints.
-2. Support-ticket content and incident findings are used to verify issues and determine appropriate handling. Simulated payment data is used for testing and demonstrations and does not prove that a real bank transaction occurred.
+## 1. Data we collect
 
----
+1. **Account**: email, name, phone number, role (driver, station owner, station staff, administrator) and account status.
+2. **Password**: managed by the Keycloak sign-in system. The ChargeOps application server never receives or stores your password.
+3. **Profile photo** (optional): a photo you take or pick from your gallery.
+4. **Bookings**: station, connector, time range, fixed price, check-in and charging-session history.
+5. **Payments and refunds**: amount, status and reference. For test bank transfers, the system stores the transaction notice sent by the payment provider (including the transfer description and the original notice data) for reconciliation.
+6. **Support tickets**: what you send, the conversation with the station and the outcome.
+7. **Location** (when you allow it): coordinates sent with a nearby-station search.
+8. **Technical logs**: the server records the time, IP address and path of requests to operate the service and investigate errors.
 
-### 3. Data access scope
-1. Drivers access their own bookings and support tickets. Station owners access data and financial information for their stations as permitted by their assigned scope.
-2. Staff with an active assignment may access only operational data and support tickets for the assigned station. This access does not include amounts, revenue, payment details, or bank-account information.
-3. Administrators access data for administrative, support, dispute-resolution, and reconciliation functions. Access is checked by the server and is not enforced only by the interface.
+## 2. How we use data
 
----
+- To sign you in and apply role-based permissions.
+- To create, pay for and cancel bookings, calculate refunds and reconcile payments.
+- To send you booking notification emails.
+- To handle support tickets and complaints.
+- We do not use data for advertising and we do not sell it to anyone.
 
-### 4. Location and QR scanning
-1. Nearby-station search uses the location provided for that search request. QR codes identify a connector and support check-in validation.
-2. Users manage location and camera permissions in their device settings. Features that require a permission may be unavailable when it is denied.
+## 3. Who can see your data
 
----
+1. **You**: your own bookings, refunds and support tickets.
+2. **Station owners**: bookings, payments and support tickets at their stations, plus the information needed to serve you and handle complaints.
+3. **Station staff**: only operational data and support tickets for the stations they are assigned to. Staff cannot see amounts, revenue or payment details.
+4. **ChargeOps administrators**: the data needed for administration, support and complaint handling.
+5. The server checks permissions on every request; access does not rely on the screen hiding things.
 
-### 5. Data requests and support
-1. Users may review data within their account scope and contact support if information is inaccurate or appears to have been accessed without authorization.
-2. Requests to correct or delete data are reviewed together with transaction history and obligations still being processed. Submitting a request does not mean all transaction history has been deleted.
+## 4. Third-party services
 
-## Business references
-- ChargeOps Vault: Booking/08-legal-documents-ssot-and-pragmatic-search.
-- ChargeOps Vault: Booking/01-backend-design.$document$,
-'bkg067-2026-11-17-r1','en'
-);
+- **Keycloak** (run by ChargeOps): sign-in. If you sign in with Google, Google handles your sign-in information under Google's own policy.
+- **Cloudflare**: routes connections to our server and serves the website.
+- **ImageKit**: stores profile photos.
+- **Hostinger**: sends notification emails.
+- **SePay** (test environment): processes test bank transfers and receives the amount and reference of each test transaction.
+- **OpenStreetMap and CARTO**: provide map tiles. They receive your IP address and the map area you are viewing.
+- **Mapbox**: when you ask for directions, your current location and the station's location are sent directly from your device to Mapbox to calculate the route.
+
+## 5. Location and camera
+
+1. The app only asks for location when you look for nearby stations or ask for directions. Coordinates are not saved to your profile, but they may appear temporarily in the server's technical logs.
+2. When you scan a check-in QR code, only the code's content is sent to the server, never the image.
+3. The camera is also used for your profile photo, if you choose to take one.
+4. You can turn off location and camera permissions in your device settings. You can still find stations in the list or on the map, but you need the camera to scan a check-in code.
+
+## 6. How we protect data
+
+1. Connections between the app and the server use HTTPS.
+2. The server checks access by role and by assigned station.
+3. No system is completely secure. If you suspect someone has accessed your account, change your password and tell us through a support ticket.
+
+## 7. How long we keep data
+
+1. Data is kept while your account exists.
+2. The demo has no automatic schedule for deleting old data.
+3. Booking, payment and refund history is kept for reconciliation and complaint handling.
+
+## 8. Your rights
+
+1. View your bookings, refunds and support tickets in the app.
+2. Edit your name, phone number and profile photo in Profile.
+3. Change your password through the sign-in account page linked from Profile.
+4. Ask for your account to be deleted with a support ticket in the "Account" category. The demo has no self-service delete button and does not permanently erase data: an administrator sets the account to inactive, and your booking, payment and refund history is kept for reconciliation (section 7).
+
+## 9. Changes to this policy
+
+The version and update date are shown at the top of this document.$document$,
+'legal-2026-11-28-r1','en');
 
 -- Source: docs/ChargeOps/License/license-station-eligibility-policy.vi.md
 -- Source: docs/ChargeOps/License/license-admin-backend-api-design.md
@@ -275,114 +414,182 @@ INSERT INTO chargeops_legal_seed VALUES (
 'station-owner-license-agreement',
 'LICENSE_AGREEMENT',
 'OWNER',
-'Thỏa thuận cấp phép & Vận hành trạm sạc',
-'Station Owner License Agreement',
-'Thỏa thuận thuê bao phần mềm theo từng trạm, phí license, trách nhiệm vận hành và điều kiện nhận đặt chỗ mới trên ChargeOps.',
-$document$# Thỏa thuận cấp phép & Vận hành trạm sạc (B2B)
+'Thỏa thuận cấp phép & vận hành trạm sạc',
+'ChargeOps · Chủ trạm',
+'Điều kiện để trạm nhận đặt chỗ, phí license, trách nhiệm khi trạm gặp sự cố và cách đọc sổ đối soát.',
+$document$# Thỏa thuận cấp phép & vận hành trạm sạc
 
-> Phạm vi: Diễn giải nghiệp vụ theo ChargeOps Vault, đối chiếu 08/09/2026. Các luồng Booking–Payment được mô tả theo thiết kế v4.9; tài liệu không xác nhận mọi chức năng đã triển khai. Quyền thao tác và tham số từng giao dịch căn cứ dữ liệu hệ thống trả về.
+> **Bản demo đồ án tốt nghiệp.** Phí license được thanh toán ngoài nền tảng. Thanh toán của tài xế và hoàn tiền chạy trên môi trường thử nghiệm, không có tiền thật. Bản demo không có chức năng chi trả doanh thu cho chủ trạm.
 
+Đây là thỏa thuận giữa ChargeOps và **chủ trạm**. License là quyền dùng phần mềm ChargeOps cho **từng trạm** theo hình thức thuê bao. License không phải giấy phép kinh doanh và không chứng nhận thiết bị của bạn an toàn.
 
-Thỏa thuận này quy định việc sử dụng phần mềm ChargeOps giữa nền tảng và **Chủ trạm sạc (Station Owner)**. **License là quyền sử dụng dịch vụ theo thuê bao cho từng trạm**, không phải giấy phép pháp lý cho hoạt động kinh doanh hoặc chứng nhận an toàn thiết bị.
+## Tóm tắt nhanh
 
----
+- Mỗi trạm cần license còn hiệu lực thì mới hiện trong tìm kiếm và nhận đặt chỗ mới.
+- Phí là 500.000 đ/trạm/tháng hoặc 5.000.000 đ/trạm/năm, thanh toán ngoài nền tảng. ChargeOps không lấy hoa hồng trên tiền sạc.
+- License hết hạn không hủy các lượt đặt đã bán. Bạn vẫn phải phục vụ các lượt đó.
+- Khi lỗi trạm được xác nhận, tài xế được hoàn 100% giá gói, và khoản hoàn được trừ vào sổ đối soát của trạm.
+- Hãy trả lời phiếu hỗ trợ của tài xế trong 24 giờ. Quá hạn, tài xế có thể chuyển phiếu lên Quản trị viên ChargeOps.
 
-### 1. Tư cách Chủ trạm & Quyền sở hữu trạm sạc
-1. Chủ trạm là cá nhân hoặc tổ chức có quyền sở hữu hợp pháp hoặc quyền khai thác địa điểm đặt trạm sạc và các thiết bị trụ sạc xe điện liên quan.
-2. Chủ trạm chịu trách nhiệm toàn bộ về pháp lý địa điểm, an toàn điện, phòng cháy chữa cháy và tuân thủ các quy định kỹ thuật của nhà nước tại địa phương nơi đặt trạm.
+## 1. Tư cách chủ trạm
 
----
+1. Bạn là cá nhân hoặc tổ chức có quyền hợp pháp khai thác địa điểm và các trụ sạc mà bạn đăng ký trên ChargeOps.
+2. Bạn tự chịu trách nhiệm về pháp lý địa điểm, an toàn điện, phòng cháy chữa cháy và các quy định kỹ thuật tại nơi đặt trạm.
 
-### 2. Gói License Subscription & Thanh toán B2B
-1. Nền tảng ChargeOps cung cấp quyền truy cập phần mềm quản lý trạm thông qua mô hình cấp phép thuê bao (**License Subscription**) theo từng trạm:
-   - Gói Tháng: 500.000 VNĐ / trạm / tháng.
-   - Gói Năm: 5.000.000 VNĐ / trạm / năm.
-2. Phí license được thanh toán B2B ngoài nền tảng. Quản trị viên đối chiếu việc mua thuê bao và ghi nhận kỳ license trên hệ thống; kỳ có ngày bắt đầu trong tương lai chờ đến thời điểm hiệu lực. Phí thuê bao tách biệt với tiền gói sạc của tài xế và không phải hoa hồng booking.
+## 2. Phí license
 
----
+1. Gói tháng: 500.000 đ/trạm/tháng. Gói năm: 5.000.000 đ/trạm/năm.
+2. Bạn thanh toán phí ngoài nền tảng. Quản trị viên ChargeOps ghi nhận kỳ license trên hệ thống, và bạn theo dõi kỳ đó ở trang "Giấy phép".
+3. Kỳ tháng kéo dài đúng một tháng lịch, kỳ năm đúng một năm lịch, tính theo giờ Việt Nam. License hết hiệu lực đúng thời điểm hết hạn ghi trên kỳ.
+4. Gia hạn tạo một kỳ mới nối tiếp kỳ hiện tại; kỳ cũ không bị sửa. Mỗi kỳ giữ nguyên gói và mức phí tại lúc tạo. Chi tiết xem "Quy định hiệu lực, gia hạn và đình chỉ thuê bao trạm".
+5. Phí license tách hẳn khỏi tiền sạc của tài xế. ChargeOps không thu hoa hồng hay phí trên mỗi lượt đặt.
 
-### 3. Nguyên tắc Độc lập giữa Trạng thái Trạm và Hiệu lực License
-1. **Trạng thái Trạm (Station Status)** và **Hiệu lực License (License Validity)** là hai thuộc tính độc lập:
-   - Trạm phải ở trạng thái **ACTIVE** và có license **ACTIVE**, đã đến ngày bắt đầu và chưa đến thời điểm hết hạn. Đây là điều kiện cần; hiển thị tìm kiếm còn yêu cầu trụ sạc đã kích hoạt và cổng sạc khả dụng. Khi tạo đặt chỗ, hệ thống kiểm tra thêm thiết bị cụ thể, giờ hoạt động, biểu giá và khung giờ trống.
-2. **Bảo toàn giao dịch khi license mất hiệu lực**: License hết hạn, bị đình chỉ hoặc bị hủy làm trạm không còn xuất hiện trong tìm kiếm của tài xế và không nhận đặt chỗ mới. Thay đổi license không tự đổi trạng thái trạm hoặc thiết bị, không tự hủy hay hoàn tiền các đặt chỗ đã xác nhận; phiên đang chạy được tiếp tục. Đặt chỗ PENDING đã được nhận hợp lệ vẫn có thể hoàn tất thanh toán trong hạn giữ chỗ nếu trạm còn phục vụ được. Nguyên tắc này không loại bỏ việc xử lý riêng khi trạm thực sự gặp sự cố.
+## 3. Khi nào trạm nhận đặt chỗ mới
 
----
+Trạm chỉ hiện trong tìm kiếm và nhận đặt chỗ mới khi đủ tất cả các điều kiện sau:
 
-### 4. Trách nhiệm duy trì thiết bị và mã QR
-1. Chủ trạm có trách nhiệm đảm bảo các trụ sạc, cổng sạc luôn trong tình trạng hoạt động tốt và cập nhật trạng thái vận hành trên hệ thống khi có sự cố kỹ thuật.
-2. Chủ trạm cung cấp mã QR đúng cổng sạc theo quy trình của ChargeOps và hướng dẫn tài xế hoàn tất xác nhận check-in. Mã định danh cổng sạc không tự thay thế các bước xác thực check-in.
-3. Nghiêm cấm mọi hành vi hoán đổi mã QR hoặc dán mã QR không đúng với cấu hình cổng sạc đã đăng ký.
+- trạm đã được duyệt và đang hoạt động;
+- license còn hiệu lực, tức là đã đến ngày bắt đầu và chưa đến lúc hết hạn;
+- có ít nhất một trụ sạc đã kích hoạt với cổng sạc sẵn sàng;
+- giờ mở cửa và biểu giá phủ toàn bộ khung giờ tài xế chọn, và cổng còn trống trong khung giờ đó.
 
----
+## 4. Khi license hết hạn hoặc bị đình chỉ
 
-### 5. Phân quyền Nhân viên vận hành trạm (Staff Assignment)
-1. Chủ trạm mời nhân viên qua quy trình invitation để cấp vai trò tài khoản **STAFF**. Phân công còn **ACTIVE** xác định phạm vi trạm được vận hành; role **STAFF** không tự cấp quyền tại mọi trạm. Tài khoản **DRIVER** hiện hữu có thể được chuyển sang **STAFF** qua luồng phân công tương thích.
-2. Nhân viên chỉ được phân quyền thao tác trong phạm vi các trạm sạc được chỉ định và không có quyền can thiệp vào cấu hình gói license hay thông tin tài chính của Chủ trạm.
+1. Trạm ẩn khỏi tìm kiếm và ngừng nhận đặt chỗ mới. Bạn vẫn quản lý trạm và dữ liệu như bình thường.
+2. Các lượt đặt đã xác nhận **không** bị hủy hay hoàn tự động, và bạn vẫn phải phục vụ. Phiên đang sạc tiếp tục bình thường. Lượt đặt đang chờ thanh toán vẫn thanh toán được trong 10 phút giữ chỗ.
+3. Đình chỉ không làm dừng thời hạn: kỳ license vẫn chạy và hết hạn đúng ngày.
+4. Nếu trạm không thể phục vụ các lượt đặt đã bán, hãy xử lý như một sự cố trạm (mục 7).
 
-## Căn cứ nghiệp vụ
-- ChargeOps Vault: License/license-station-eligibility-policy.vi.
-- ChargeOps Vault: License/license-admin-backend-api-design.
-- ChargeOps Vault: glossary-and-business-rules-ssot (BR-ACC-01 supersession) and Station/staff-operations-backend-rebaseline-2026-10-05.vi.$document$,
-'bkg067-2026-11-17-r1',
-'vi'
-);
+## 5. Giá và giờ hoạt động
+
+1. Bạn đặt biểu giá theo kWh cho từng khung giờ, cùng giờ mở cửa, ở trang "Giá & giờ hoạt động".
+2. Tài xế trả giá gói theo thời gian. Hệ thống lấy công suất cổng × số giờ × hệ số 0,62 để ra điện năng ước tính, nhân với đơn giá của khung giờ, rồi làm tròn đến 1.000 đ. Hệ số 0,62 là giả định của bản demo, chưa được hiệu chỉnh bằng dữ liệu thực tế.
+3. Đổi biểu giá chỉ áp dụng cho lượt đặt mới. Lượt đã bán giữ nguyên giá.
+4. ChargeOps không cộng thêm phí vào giá của bạn.
+
+## 6. Thiết bị và mã QR
+
+1. Giữ trụ và cổng sạc hoạt động tốt. Khi có trục trặc, cập nhật trạng thái ở trang "Trụ sạc" ngay để hệ thống ngừng bán giờ cho cổng đó.
+2. Dán đúng mã QR của từng cổng và không hoán đổi mã giữa các cổng.
+3. Trước khi bảo trì theo kế hoạch, hệ thống kiểm tra các lượt đặt đã bán ở cổng đó. Sự cố khẩn cấp được ghi nhận riêng, kèm lý do và danh sách lượt đặt bị ảnh hưởng.
+
+## 7. Sự cố trạm và hoàn tiền
+
+1. Tài xế báo sự cố bằng phiếu hỗ trợ. Bạn xem phiếu ở trang "Hỗ trợ".
+2. Nhân viên trạm có thể ghi nhận tình trạng kỹ thuật, nhưng **quyết định có phải lỗi trạm hay không là của bạn**.
+3. Hãy trả lời trong **24 giờ** kể từ tin nhắn gần nhất của tài xế. Quá hạn, hoặc khi tài xế không đồng ý với kết luận "không phải lỗi trạm", tài xế có thể chuyển phiếu lên Quản trị viên ChargeOps. Sau khi phiếu được chuyển lên, bạn vẫn có thể nhận lỗi trạm.
+4. Khi bạn nhận lỗi trạm, hoặc Quản trị viên xác định lỗi trạm trong phiếu đã chuyển lên (kể cả khi bạn không đồng ý), tài xế được hoàn **100% giá gói**. Điều này áp dụng cả khi sự cố xảy ra giữa phiên hoặc sau khi lượt đặt bị tính vắng mặt.
+5. Mỗi lượt đặt được hoàn tối đa một lần giá gói. Khoản hoàn được trừ vào sổ đối soát của trạm.
+6. Hệ thống tự thực hiện lần hoàn đầu tiên. Nếu lần đó thất bại, bạn bấm "Thử lại" ở trang "Tài chính & Hoàn tiền" khi hệ thống cho phép. Không có thử lại tự động.
+7. Phiếu đã đóng không có nghĩa là tài xế đã được hoàn tiền.
+
+## 8. Nhân viên trạm
+
+1. Bạn mời nhân viên ở trang "Nhân viên" và giao trạm cụ thể. Nhân viên chỉ làm việc ở trạm được giao, trong thời gian phân công còn hiệu lực.
+2. Nhân viên không thấy số tiền, doanh thu hay thông tin thanh toán. Nhân viên không quản lý license và không quyết định hay thử lại hoàn tiền.
+3. Không đưa tài khoản chủ trạm cho nhân viên dùng. Chi tiết xem "Quy định nhân viên trạm: quyền và giới hạn".
+
+## 9. Sổ đối soát không phải là ví
+
+1. Trang "Tài chính & Hoàn tiền" hiển thị **Tổng thu ghi nhận** (tiền gói đã thu hợp lệ), **Đã hoàn trả** (khoản hoàn đã thành công), **Nghĩa vụ hoàn chờ** (khoản phải hoàn nhưng chưa xong) và **Thu ròng ghi nhận**, bằng tổng thu trừ đã hoàn trả.
+2. Đây là sổ đối soát, không phải số dư rút được. Bản demo không có chi trả doanh thu cho chủ trạm.
+
+## 10. Thay đổi thỏa thuận
+
+1. Phiên bản và ngày cập nhật hiện ở đầu văn bản này.
+2. Kỳ license và lượt đặt đã tạo giữ nguyên các điều kiện đã chốt lúc tạo.$document$,
+'legal-2026-11-28-r1','vi');
 
 -- English translation of station-owner-license-agreement; same content revision as the Vietnamese source.
 INSERT INTO chargeops_legal_seed VALUES (
 'station-owner-license-agreement-en',
 'LICENSE_AGREEMENT',
 'OWNER',
-'Station Owner License Agreement',
-'ChargeOps · Station License',
-'B2B station subscription, license fees, operating responsibilities, and conditions for accepting new bookings.',
-$document$# Station Owner License Agreement (B2B)
+'Station Owner License and Operation Agreement',
+'ChargeOps · Station owners',
+'When a station accepts bookings, license fees, responsibilities when a station fails, and how to read the ledger.',
+$document$# Station Owner License and Operation Agreement
 
-> Scope: This document summarizes the station subscription rules under ChargeOps Booking v4.9. It does not confirm that every described function is available in every runtime. The system response and the saved terms of each transaction determine applicable actions and parameters.
+> **Final-year project demo.** License fees are paid outside the platform. Driver payments and refunds run in a test environment, with no real money. The demo has no revenue payout for station owners.
 
-This agreement governs the use of ChargeOps software between the platform and the **charging station Owner**. A **license is a per-station software subscription**; it is not a legal permit to operate a charging business or a certification of equipment safety.
+This is an agreement between ChargeOps and the **station owner**. A license is a subscription to use the ChargeOps software for **one station**. It is not a business permit and does not certify that your equipment is safe.
 
----
+## Quick summary
 
-### 1. Station Owner status and station rights
-1. The Owner is an individual or organization with lawful ownership or operating rights for the site where the charging station and related equipment are located.
-2. The Owner is responsible for the site's legal compliance, electrical safety, fire prevention and firefighting, and applicable local technical requirements.
+- Each station needs a valid license to appear in search and accept new bookings.
+- The fee is 500,000 VND per station per month or 5,000,000 VND per station per year, paid outside the platform. ChargeOps takes no commission on charging payments.
+- An expired license does not cancel bookings already sold. You must still serve them.
+- When a station failure is confirmed, the driver gets a 100% refund of the package price, and the refund is deducted in the station's reconciliation ledger.
+- Reply to drivers' support tickets within 24 hours. After that, the driver can escalate the ticket to a ChargeOps administrator.
 
----
+## 1. Eligibility
 
-### 2. License subscription and B2B payment
-1. ChargeOps provides station-management software access through a per-station subscription:
-   - Monthly plan: **VND 500,000 / station / month**.
-   - Annual plan: **VND 5,000,000 / station / year**.
-2. License fees are paid B2B outside the platform. An administrator reconciles the purchase and records the license period in the system; a period with a future start date remains pending until it becomes effective. The subscription fee is separate from a Driver's charging package price and is not a booking commission.
+1. You are an individual or organisation with the legal right to operate the site and the chargers you register on ChargeOps.
+2. You are responsible for the site's legal status, electrical safety, fire safety and local technical regulations.
 
----
+## 2. License fees
 
-### 3. Station status is separate from license validity
-1. **Station status** and **license validity** are separate attributes:
-   - A station must be **ACTIVE** and have an **ACTIVE** license whose start date has arrived and expiration time has not arrived. These are necessary conditions. Search visibility also requires an activated charger and an available connector. When creating a booking, the system also checks the specific equipment, operating hours, rates, and open time slots.
-2. **Preserving accepted bookings when a license becomes invalid:** An expired, suspended, or cancelled license makes the station unavailable in Driver search and prevents new bookings. A license change does not automatically change station or equipment status, cancel or refund confirmed bookings, or stop a session already in progress. A valid **PENDING** booking may still complete payment within its hold period if the station can continue serving it. This does not remove the need to handle a separate station incident when service is actually disrupted.
+1. Monthly plan: 500,000 VND per station per month. Annual plan: 5,000,000 VND per station per year.
+2. You pay the fee outside the platform. A ChargeOps administrator records the license term in the system, and you can follow it on the "License" page.
+3. A monthly term lasts exactly one calendar month and an annual term exactly one calendar year, in Vietnam time. The license stops being valid at the exact expiry time shown on the term.
+4. A renewal creates a new term that follows the current one; the old term is not edited. Each term keeps the plan and fee from when it was created. See the "Station License Validity, Renewal, and Suspension Policy" for details.
+5. License fees are completely separate from drivers' charging payments. ChargeOps charges no commission or per-booking fee.
 
----
+## 3. When a station accepts new bookings
 
-### 4. Equipment maintenance and QR codes
-1. The Owner is responsible for keeping chargers and connectors in working condition and updating their operational status on the platform when a technical incident occurs.
-2. The Owner provides the QR code for the correct connector and guides Drivers through check-in confirmation. A connector identifier does not replace the check-in authentication steps.
-3. Swapping QR codes or displaying a QR code that does not match the registered connector configuration is prohibited.
+A station appears in search and accepts new bookings only when all of these are true:
 
----
+- the station is approved and active;
+- the license is valid, meaning it has started and has not yet expired;
+- at least one charger is activated with a connector available;
+- opening hours and rates cover the whole time range the driver picks, and the connector is free during that time.
 
-### 5. Staff access
-1. The Owner invites staff through the invitation flow to grant the account role **STAFF**. An **ACTIVE** assignment determines the station the staff member may operate; the **STAFF** role alone does not grant access to every station. An existing **DRIVER** account may be promoted to **STAFF** through the compatible assignment flow.
-2. Staff may act only within the stations assigned to them and cannot change the Owner's license plan or access the Owner's financial information.
+## 4. When a license expires or is suspended
 
-## Business references
-- ChargeOps Vault: License/license-station-eligibility-policy.vi.
-- ChargeOps Vault: License/license-admin-backend-api-design.
-- ChargeOps Vault: glossary-and-business-rules-ssot, BR-ACC-01 supersession.
-- ChargeOps Vault: Station/staff-operations-backend-rebaseline-2026-10-05.vi.
-- ChargeOps Vault: Booking/01-backend-design, Booking/README.$document$,
-'bkg067-2026-11-17-r1','en'
-);
+1. The station is hidden from search and stops accepting new bookings. You can still manage the station and its data as usual.
+2. Confirmed bookings are **not** cancelled or refunded automatically, and you must still serve them. Sessions in progress continue. Bookings waiting for payment can still be paid within their 10-minute hold.
+3. Suspension does not pause the term: the license keeps running and expires on schedule.
+4. If the station cannot serve bookings already sold, handle it as a station failure (section 7).
+
+## 5. Prices and opening hours
+
+1. You set per-kWh rates for each time period, and the opening hours, on the "Pricing & Hours" page.
+2. Drivers pay a time-package price. The system multiplies connector power × hours × a 0.62 factor to estimate energy, multiplies that by the rate for the period, then rounds to the nearest 1,000 VND. The 0.62 factor is a demo assumption that has not been calibrated against real data.
+3. Rate changes apply only to new bookings. Bookings already sold keep their price.
+4. ChargeOps adds no fee on top of your price.
+
+## 6. Equipment and QR codes
+
+1. Keep chargers and connectors in working order. When something goes wrong, update the status on the "Chargers" page straight away so the system stops selling time on that connector.
+2. Put up the correct QR code for each connector and never swap codes between connectors.
+3. Before planned maintenance, the system checks the bookings already sold on that connector. Emergencies are recorded separately, with a reason and the list of affected bookings.
+
+## 7. Station failures and refunds
+
+1. Drivers report incidents with support tickets. You see them on the "Support" page.
+2. Station staff can record the technical condition, but **you decide whether it is a station failure**.
+3. Reply within **24 hours** of the driver's last message. After that, or if the driver disagrees with a "not a station failure" conclusion, the driver can escalate the ticket to a ChargeOps administrator. You can still accept a station failure after escalation.
+4. When you accept a station failure, or an administrator decides there was one in an escalated ticket (even if you disagree), the driver gets a **100% refund of the package price**. This applies even if the failure happened mid-session or after the booking was marked as a no-show.
+5. Each booking is refunded at most once. The refund is deducted in the station's reconciliation ledger.
+6. The system makes the first refund attempt automatically. If it fails, you can press "Retry" on the "Finance & Refunds" page when the system allows it. There are no automatic retries.
+7. A closed ticket does not mean the driver has been refunded.
+
+## 8. Station staff
+
+1. You invite staff on the "Staff" page and assign them to specific stations. Staff only work at the stations they are assigned to, while the assignment is active.
+2. Staff cannot see amounts, revenue or payment details. They do not manage licenses and do not decide or retry refunds.
+3. Do not let staff use your owner account. See "Station Staff: Permissions and Limits" for details.
+
+## 9. The ledger is not a wallet
+
+1. The "Finance & Refunds" page shows **Gross recorded revenue** (package payments validly collected), **Total refunded** (successful refunds), **Pending obligations** (refunds owed but not finished) and **Net recorded revenue**, which is gross minus total refunded.
+2. This is a reconciliation ledger, not a withdrawable balance. The demo has no revenue payout for station owners.
+
+## 10. Changes to this agreement
+
+1. The version and update date are shown at the top of this document.
+2. Existing license terms and bookings keep the conditions fixed when they were created.$document$,
+'legal-2026-11-28-r1','en');
 
 -- Source: docs/ChargeOps/Booking/README.md
 -- Source: docs/ChargeOps/Booking/01-backend-design.md
@@ -651,60 +858,54 @@ After a **PENDING** booking is created successfully, its package price and calcu
 -- Source: docs/ChargeOps/Booking/06-bkg-002-system-config-and-booking-policy.md | Section 1.3
 -- Source: docs/ChargeOps/Booking/07-policy-ssot-and-dynamic-presentation.md | Section 2
 INSERT INTO chargeops_legal_seed VALUES (
-'cancellation-and-refund-policy','OPERATIONAL_REGULATION','ALL','Quy định hủy và hoàn tiền','ChargeOps · Hủy và hoàn tiền','Ân hạn từ xác nhận thanh toán, đồng ý số hoàn hiện tại và hoàn Simulator.',
-$document$# Hủy và hoàn tiền
+'cancellation-and-refund-policy',
+'OPERATIONAL_REGULATION',
+'ALL',
+'Quy định hủy và hoàn tiền',
+'ChargeOps · Hủy và hoàn tiền',
+'Các trường hợp hủy, hạn được hoàn 100%, ví dụ tính giờ và khác biệt giữa đã hủy với đã hoàn tiền.',
+$document$# Quy định hủy và hoàn tiền
 
-Phiên bản nội dung: **bkg067-2026-10-08-r1**. Phạm vi: ChargeOps Booking v4.9, hoàn tiền bằng Simulator. Các ví dụ dùng cấu hình mặc định; hạn và số tiền của booking cụ thể do máy chủ trả về.
+Văn bản này nói rõ khi nào tài xế được hoàn tiền nếu hủy lượt đặt, cách tính hạn, và vì sao "đã hủy" khác "đã hoàn tiền". Các mốc trong ví dụ dùng cấu hình mặc định; mốc của từng lượt đặt được hiện trong chi tiết lượt đặt.
 
-## CR-01 — Hủy khi chưa thanh toán
+## Tóm tắt các trường hợp
 
-Booking PENDING còn hạn giữ chỗ có thể hủy, không phát sinh hoàn giá gói vì chưa có khoản thanh toán áp dụng. Booking hết hạn giữ chỗ không được hủy bằng thao tác này; cần đọc trạng thái mới. Khoản tiền đến muộn hoặc chưa được áp dụng được đối soát riêng.
+- Hủy khi lượt đặt còn "Chờ xác nhận" (chưa trả tiền): không mất tiền.
+- Hủy trước hạn hoàn đủ: hoàn **100%** giá gói.
+- Hủy sau hạn hoàn đủ nhưng trước hạn check-in: hoàn **0%**.
+- Không check-in kịp (vắng mặt): hoàn **0%**.
+- Đã check-in hoặc đang sạc: không hủy được; kết thúc sớm không được hoàn.
+- Lỗi trạm được xác nhận: hoàn **100%** theo quy trình sự cố, không theo nút hủy.
 
-## CR-02 — Hủy do đổi ý sau thanh toán
+## 1. Hạn hoàn đủ
 
-Booking CONFIRMED, chưa check-in được hoàn **100% giá gói đã thanh toán** nếu máy chủ xử lý hủy **trước** hạn hủy hoàn tiền. Hạn này là mốc sớm hơn giữa lần đầu xác nhận thanh toán cộng số phút ân hạn và giờ bắt đầu đã đặt. Mặc định ân hạn là 10 phút.
+1. Hạn hoàn đủ là mốc **đến sớm hơn** trong hai mốc: 10 phút sau lúc thanh toán được xác nhận, và giờ bắt đầu đã đặt.
+2. Yêu cầu hủy được máy chủ nhận **trước** hạn này thì được hoàn 100%. Đúng hạn hoặc sau hạn thì được hoàn 0%.
+3. Ví dụ 1: thanh toán được xác nhận lúc 08:58, phiên bắt đầu 11:00. Hạn hoàn đủ là 09:08. Hủy lúc 09:07 được hoàn 100%; lúc 09:08 được hoàn 0%.
+4. Ví dụ 2: thanh toán được xác nhận lúc 10:55, phiên bắt đầu 11:00. Hạn hoàn đủ là 11:00, vì giờ bắt đầu đến trước mốc 11:05.
+5. Hạn này được chốt khi thanh toán được xác nhận. Cấu hình hệ thống thay đổi sau đó không kéo dài hay rút ngắn hạn của lượt đặt đã có.
+6. Không có mức hoàn 50% và không hoàn theo số phút chưa dùng.
 
-Đúng hạn hoặc sau hạn, hủy do đổi ý hoàn **0%**. Khi còn CONFIRMED và cửa sổ hủy vẫn mở, tài xế có thể hủy với mức hoàn 0%; tới hạn đóng check-in, hệ thống từ chối thao tác hủy và áp dụng xử lý no-show phù hợp. Booking đã check-in không dùng hủy do đổi ý. No-show thông thường hoàn 0%; kết thúc phiên sớm không tự giảm giá gói. Không có mức hoàn 50% hoặc hoàn theo số phút chưa sử dụng.
+## 2. Xác nhận lại số tiền hoàn
 
-Ví dụ xác nhận lúc 08:58, bắt đầu 11:00, ân hạn 10 phút: hạn là 09:08. Xử lý hủy lúc 09:07:59 hoàn đủ giá gói; đúng 09:08 hoàn 0% do đổi ý. Dùng hạn đã lưu của booking cũ; thay đổi cấu hình sau đó không kéo dài hoặc rút ngắn hạn này.
+1. Trước khi hủy, ứng dụng hiện số tiền sẽ được hoàn để bạn đồng ý.
+2. Nếu trong lúc đó số tiền thay đổi (ví dụ bạn bấm đúng lúc vừa qua hạn), lượt đặt **chưa bị hủy**. Ứng dụng hiện số tiền mới và hỏi lại bạn.
+3. Hệ thống không bao giờ tự hủy với mức 0% khi bạn vừa đồng ý mức 100%.
 
-## CR-03 — Đồng ý với số tiền hoàn hiện tại
+## 3. Đã hủy khác đã hoàn tiền
 
-Trước khi gửi hủy, ứng dụng hiển thị khoản hoàn để tài xế đồng ý. Máy chủ kiểm tra lại trạng thái, phiên bản booking, số tiền hoàn và phiên bản chính sách.
+1. Hủy thành công nghĩa là lượt đặt đã đóng và cổng được nhả.
+2. Khoản hoàn có trạng thái riêng trong chi tiết lượt đặt. Khoản hoàn có thể vẫn đang xử lý sau khi lượt đặt đã hủy.
+3. Bản demo dùng môi trường thử nghiệm, nên "hoàn thành công" không có nghĩa là tiền thật đã về tài khoản của bạn.
 
-Nếu các điều kiện đã đổi, lỗi **BKG_CANCELLATION_CHANGED (409)** nghĩa là **chưa hủy**. Ứng dụng đọc booking hiện tại, hiển thị lại khoản hoàn và yêu cầu tài xế xác nhận lại. Không tự gửi hủy 0% khi người dùng vừa đồng ý 100%.
+## 4. Câu hỏi thường gặp
 
-## CR-04 — Lỗi trạm là quy trình khác
+**Tôi bấm hủy trước hạn nhưng mạng chậm, máy chủ nhận sau hạn thì sao?** Mốc được tính theo lúc máy chủ nhận, nên mức hoàn có thể đổi. Khi đó ứng dụng sẽ hỏi lại bạn trước khi hủy.
 
-Khi trạm không phục vụ được, tài xế báo sự cố thay vì dùng hủy do đổi ý. Owner đúng trạm nhận trách nhiệm theo quyền; Admin chỉ quyết định tài chính trong vụ việc cụ thể đã được chuyển lên. Staff ghi nhận bằng chứng kỹ thuật, không quyết định trách nhiệm hoặc hoàn tiền.
+**Phiếu hỗ trợ đã đóng, tôi đã được hoàn chưa?** Chưa chắc. Hãy xem trạng thái khoản hoàn trong chi tiết lượt đặt.
 
-Trách nhiệm lỗi trạm được xác lập hợp lệ cùng khoản thanh toán/receipt hợp lệ tạo nghĩa vụ hoàn **100% giá gói**, kể cả giữa phiên hoặc sau no-show. Phiên đang chạy cần được xử lý an toàn qua quy trình sự cố trước quyết định tài chính. Ticket, finding kỹ thuật hoặc Incident riêng lẻ chưa đủ cấp quyền hoàn; không hoàn trùng giá gói đã hoàn. Không suy ra quyền hoàn từ việc ticket đã đóng.
-
-## CR-05 — Nghĩa vụ hoàn và kết quả thực hiện
-
-Hủy thành công và hoàn thành công là hai kết quả khác nhau. Nghĩa vụ hoàn có trạng thái PENDING hoặc SUCCEEDED; mỗi lần thực hiện có trạng thái STARTED, SUCCEEDED hoặc FAILED. Lần thực hiện thất bại vẫn để nghĩa vụ ở PENDING.
-
-Refund core có thể phát lần thực hiện đầu tiên sau commit theo chính sách đã duyệt. Khi lần trước đã thất bại và quyền/thông tin hiện tại cho phép, Owner có thể thử lại theo thao tác của hệ thống. Không tự phát lần mới khi lần trước STARTED hoặc chưa rõ kết quả; không tự ghi nhận đã chuyển tiền. Không cam kết thử lại tự động. Khoản dư chưa áp dụng cho gói không thuộc nghĩa vụ hoàn giá gói này.
-
-Hiện tại kết quả hoàn do Simulator cung cấp, không chứng minh có chuyển tiền ngân hàng thật. Sổ đối soát Owner không phải số dư ví có thể rút; không có chi trả Owner trong phạm vi hiện tại.
-
-## Câu hỏi thường gặp
-
-**Tôi bấm hủy trước hạn nhưng máy chủ nhận sau hạn?** Máy chủ tính theo thời điểm xử lý, nên số hoàn có thể đổi. Cần xác nhận lại nếu nhận lỗi ở CR-03.
-
-**Ticket đã đóng, tôi đã được hoàn chưa?** Chưa thể kết luận; cần xem nghĩa vụ và kết quả thực hiện hoàn (CR-04, CR-05).
-
-**Chatbot có quyết định số tiền của booking tôi không?** Không suy đoán từ tài liệu. Xem số tiền/hạn/trạng thái hiện tại trong ứng dụng hoặc API có quyền truy cập.
-
-## Căn cứ và điều hướng
-
-- 00 - ChargeOps Knowledge Hub · Bộ nguồn BKG-067.
-- Hợp đồng API, xác nhận hủy và lỗi 409.
-- Cấu hình và snapshot thời gian.
-- Trách nhiệm lỗi trạm.
-- Phạm vi hoàn Simulator.
-- Bản tương đương tiếng Anh: cancellation-and-refunds-en-version.$document$,
-'bkg067-2026-10-08-r1','vi');
+**Trạm hỏng, tôi có nên bấm hủy không?** Không. Hãy gửi phiếu hỗ trợ loại "Sự cố sạc pin". Hủy do đổi ý chỉ được hoàn theo hạn ở mục 1.$document$,
+'legal-2026-11-28-r1','vi');
 -- Source: docs/ChargeOps/Booking/README.md | Check-in invariant
 -- Source: docs/ChargeOps/Booking/01-backend-design.md | Sections 4, 5, 7
 -- Source: docs/ChargeOps/Booking/02-api-contract.md | QR flow; capabilities and errors
@@ -714,102 +915,109 @@ INSERT INTO chargeops_legal_seed VALUES (
 'OPERATIONAL_REGULATION',
 'ALL',
 'Check-in, vắng mặt và kết thúc phiên',
-'ChargeOps Booking v4.9',
-'Quy tắc Booking v4.9; Simulator, snapshot và quyền thao tác theo API.',
+'ChargeOps · Check-in',
+'Khi nào được check-in, cách quét mã QR, khi nào bị tính vắng mặt và phiên sạc kết thúc ra sao.',
 $document$# Check-in, vắng mặt và kết thúc phiên
 
-Phiên bản nội dung: **bkg067-2026-10-09-r1**. ChargeOps Booking v4.9; phiên sạc và thanh toán trong demo là mô phỏng. Ví dụ dùng cấu hình mặc định, giờ Việt Nam. Deadline thực tế của booking lấy từ máy chủ và snapshot, không tính lại bằng cấu hình mới.
+Văn bản này nói rõ khi nào tài xế được check-in, cách quét mã QR, khi nào bị tính vắng mặt, và phiên sạc kết thúc thế nào. Giờ dùng trong ví dụ là giờ Việt Nam.
 
-## CI-01 — Cửa sổ check-in
+## Tóm tắt nhanh
 
-Booking đã được xác nhận thanh toán hợp lệ mới có thể check-in. Cửa sổ mở từ `startAt` (bao gồm) đến **trước** `checkInDeadline` (loại trừ), mặc định `endAt - 15 phút`. Không dùng `startAt + 15 phút`. Phiên 14:00–15:00 cho phép check-in từ 14:00 đến trước 14:45; đúng 14:45 đã đóng. Đồng hồ máy chủ quyết định, không phải thời điểm bấm hoặc đồng hồ điện thoại.
+- Check-in được từ **giờ bắt đầu** đến **trước giờ kết thúc trừ 15 phút**.
+- Quét mã QR rồi bấm xác nhận. Chỉ quét thôi chưa phải là check-in.
+- Không check-in kịp: lượt đặt bị hủy do vắng mặt, hoàn 0%.
+- Đến muộn không kéo dài phiên. Phiên tự kết thúc đúng giờ kết thúc.
 
-## CI-02 — Quét QR và xác nhận
+## 1. Khi nào được check-in
 
-Quét QR hợp lệ của đúng cổng sạc đã đặt để xem trước, rồi xác nhận check-in theo ứng dụng. Xem trước hoặc quét mã chưa chứng minh check-in thành công. Máy chủ kiểm tra quyền, booking, cổng, cửa sổ và mã xác nhận; mã hết hạn/đã dùng cần làm theo hướng dẫn quét lại. Không chia sẻ mã hoặc dùng QR của cổng khác để vượt kiểm tra.
+1. Chỉ lượt đặt "Đã xác nhận" (đã thanh toán thành công) mới check-in được.
+2. Cửa sổ check-in mở từ giờ bắt đầu và đóng **trước** mốc giờ kết thúc trừ 15 phút.
+3. Ví dụ phiên 14:00–15:00: check-in được từ 14:00 đến trước 14:45; đúng 14:45 là đã đóng.
+4. Ví dụ phiên 30 phút 14:00–14:30: bạn chỉ có 15 phút đầu, từ 14:00 đến trước 14:15.
+5. Đồng hồ của máy chủ quyết định, không phải đồng hồ điện thoại.
 
-## CI-03 — No-show và đến muộn
+## 2. Quét mã và xác nhận
 
-Tại hoặc sau cutoff, booking CONFIRMED chưa check-in được ghi nhận CANCELLED với lý do NO_SHOW. No-show thông thường hoàn **0%**. Đến muộn không lùi `endAt`, không kéo dài thời lượng đã mua và không tự cấp khoản hoàn cho thời gian chưa dùng.
+1. Quét mã QR dán trên **đúng cổng đã đặt**. Ứng dụng hiện màn hình xem trước với trạm, cổng và giờ của bạn.
+2. Kiểm tra thông tin rồi bấm xác nhận. Máy chủ kiểm tra lượt đặt, cổng, cửa sổ thời gian và mã trước khi ghi nhận check-in.
+3. Mã check-in có thời hạn. Nếu mã đã hết hạn hoặc đã được dùng, hãy quét lại mã của đúng cổng.
+4. Không chia sẻ mã và không dùng mã của cổng khác để lách kiểm tra.
 
-No-show không xóa quyền yêu cầu xác minh lỗi trạm. Nếu Owner nhận trách nhiệm hoặc Admin grant trong đúng case escalated, đồng thời đủ điều kiện receipt/payment của refund core, nghĩa vụ hoàn đủ giá gói có thể được xác lập; không hoàn trùng. Ticket hoặc Staff finding riêng lẻ chưa cấp khoản hoàn.
+## 3. Vắng mặt và đến muộn
 
-## CI-04 — Kết thúc phiên và sự cố
+1. Tới hạn check-in mà lượt đặt "Đã xác nhận" chưa được check-in, lượt đặt chuyển sang "Đã hủy" với lý do vắng mặt. Thông thường bạn được hoàn 0%.
+2. Vắng mặt không làm mất quyền báo sự cố. Nếu sau đó xác nhận được là lỗi trạm, bạn vẫn được hoàn 100% giá gói.
+3. Đến muộn không lùi giờ kết thúc, không kéo dài thời lượng đã mua và không được hoàn phần thời gian đã mất.
 
-Booking CHECKED_IN/CHARGING không còn thuộc luồng hủy tự nguyện. Kết thúc sớm không tự phát sinh hoàn theo phút chưa dùng. Nhả lịch không cam kết bán lại 15 phút cuối; đặt mới vẫn chịu điều kiện lịch, lead time và bước thời gian hiện hành.
+## 4. Trong và sau phiên sạc
 
-Khi có sự cố trong phiên, báo hỗ trợ và xử lý an toàn qua luồng Incident/resolve-session trước quyết định tài chính cho booking terminal. Đừng hiểu thao tác dừng phiên, Incident hoặc đóng ticket là quyết định hoàn. Lỗi trạm đủ căn cứ áp dụng hoàn **100% giá gói**, kể cả giữa phiên, theo trách nhiệm và điều kiện thu tiền hợp lệ; kết quả thực thi theo dõi riêng.
+1. Sau khi check-in, lượt đặt không còn hủy được để lấy lại tiền.
+2. Phiên tự kết thúc đúng giờ kết thúc. Kết thúc sớm không được hoàn phần thời gian còn lại.
+3. Nếu có sự cố trong phiên, hãy báo qua phiếu hỗ trợ. Trạm dừng phiên an toàn trước, rồi mới quyết định về tiền. Dừng phiên hay đóng phiếu không có nghĩa là đã hoàn tiền.
+4. Trạng thái thiết bị và phiên sạc trong bản demo là mô phỏng.
 
-## CI-05 — Cấu hình hiện hành và booking cũ
+## 5. Hạn được chốt theo từng lượt đặt
 
-Thông tin trước đặt chỗ dùng policy hiện hành. Hạn check-in, giá và deadline của đơn đã tạo dùng dữ liệu đã chốt của chính booking. Thay cấu hình không gia hạn đơn cũ. Khi chưa tải được dữ liệu, ứng dụng/chatbot phải nêu chưa đủ thông tin, không dựng deadline hoặc quyền hoàn.
-
-## Căn cứ và điều hướng
-
-- glossary-and-business-rules-ssot: BR-BOK-04/05/06/07, BR-PAY-07/08.
-- 06-bkg-002-system-config-and-booking-policy: cấu hình và snapshot.
-- 37-bkg-056-station-failure-cancellation-and-refund-alignment.vi: lỗi trạm.
-- check-in-and-no-show-en-version: bản Anh cùng revision.$document$,
-'bkg067-2026-10-09-r1','vi');
+1. Hạn check-in, giá và các mốc khác được chốt khi lượt đặt được tạo.
+2. Cấu hình hệ thống thay đổi sau đó không gia hạn hay rút ngắn lượt đặt cũ.$document$,
+'legal-2026-11-28-r1','vi');
 
 -- Source: docs/ChargeOps/Booking/01-backend-design.md | Sections 2, 4, 6
 -- Source: docs/ChargeOps/Booking/02-api-contract.md | Payment flow and scenarios
 INSERT INTO chargeops_legal_seed VALUES (
-'payment-reconciliation-policy','OPERATIONAL_REGULATION','ALL','Quy định đặt chỗ và thanh toán','ChargeOps · Thanh toán','Giá gói, hạn giữ chỗ, xác nhận thanh toán và đối soát Simulator.',
-$document$# Đặt chỗ và thanh toán
+'payment-reconciliation-policy',
+'OPERATIONAL_REGULATION',
+'ALL',
+'Quy định đặt chỗ và thanh toán',
+'ChargeOps · Thanh toán',
+'Giá gói, hạn giữ chỗ 10 phút, khi nào lượt đặt được xác nhận và cách xử lý tiền thiếu, dư hoặc đến trễ.',
+$document$# Quy định đặt chỗ và thanh toán
 
-Phiên bản nội dung: **bkg067-2026-10-08-r1**. Phạm vi: ChargeOps Booking v4.9, thanh toán bằng Simulator. Múi giờ hiển thị: Việt Nam (Asia/Ho_Chi_Minh). Các ví dụ dùng cấu hình mặc định; hạn cụ thể của từng booking do máy chủ trả về.
+> **Bản demo đồ án tốt nghiệp.** Thanh toán chạy trên môi trường thử nghiệm (SePay Test Mode hoặc trình mô phỏng). Hệ thống chặn kết nối tới môi trường thanh toán thật, nên không có tiền thật bị chuyển.
 
-## BP-01 — Giá gói và xác nhận đặt chỗ
+Văn bản này giải thích giá gói, hạn giữ chỗ 10 phút, khi nào lượt đặt được xác nhận, và cách xử lý tiền thiếu, dư hoặc đến trễ. Ví dụ dùng cấu hình mặc định và giờ Việt Nam.
 
-Tài xế thanh toán toàn bộ giá gói thời gian, không đặt cọc, không nạp ví. Không thu hoa hồng hoặc phí booking riêng; phí license của chủ trạm là khoản khác. Giá gói không phải hóa đơn theo điện năng thực đo.
+## Tóm tắt nhanh
 
-Xem giá dự tính chưa giữ chỗ. Khi tài xế đồng ý và hệ thống tạo booking thành công, booking ở trạng thái PENDING, có giá đã chốt và hạn giữ chỗ. Nếu giá hoặc chính sách thay đổi trước khi tạo, hệ thống yêu cầu tài xế xem và đồng ý lại.
+- Trả trước toàn bộ giá gói thời gian. Không đặt cọc, không nạp ví, không có phí hay hoa hồng.
+- Lượt đặt được giữ **10 phút kể từ lúc bấm đặt**. Thanh toán lại không cộng thêm thời gian.
+- Lượt đặt chỉ chắc chắn được giữ khi ứng dụng hiện "Đã xác nhận".
+- Tiền thiếu, dư, đến trễ hoặc không khớp được đối soát riêng.
 
-## BP-02 — Hạn giữ chỗ thanh toán
+## 1. Giá gói
 
-Mặc định giữ chỗ **10 phút tính từ lúc tạo booking**. Tạo dữ liệu thanh toán hoặc thử lại không kéo dài hạn này. Thanh toán chỉ được áp dụng khi máy chủ xử lý trước hạn của booking và trước hạn thanh toán riêng nếu có. Tại đúng hạn, cửa sổ đã đóng.
+1. Bạn mua quyền dùng một cổng sạc trong một khoảng thời gian. Giá gói không phải hóa đơn theo số kWh thực đo.
+2. Xem giá chưa giữ chỗ và chưa giữ giá. Khi bạn bấm đặt, hệ thống tính lại giá. Nếu giá hoặc chính sách khác lúc bạn xem, bạn phải đồng ý lại.
+3. Khi lượt đặt được tạo, giá được chốt cho lượt đặt đó.
+4. Phí license của chủ trạm là khoản riêng giữa chủ trạm và ChargeOps, không cộng vào giá của bạn.
 
-Ví dụ tạo booking lúc 08:50, hạn giữ chỗ 09:00: xác nhận lúc 08:59 còn trong hạn; lúc 09:00 đã hết hạn. Đồng hồ trên điện thoại và thời gian trong thông báo thanh toán không khôi phục chỗ hết hạn.
+## 2. Hạn giữ chỗ 10 phút
 
-## BP-03 — Khi nào booking được xác nhận?
+1. Lượt đặt mới ở trạng thái "Chờ xác nhận" và được giữ 10 phút kể từ lúc tạo.
+2. Tạo lại mã thanh toán hay thử thanh toán lại không kéo dài hạn này.
+3. Ví dụ: tạo lúc 08:50 thì hạn là 09:00. Thanh toán được xác nhận lúc 08:59 vẫn kịp; lúc 09:00 là đã hết hạn.
+4. Hết hạn mà chưa được xác nhận, lượt đặt chuyển sang "Hết hạn giữ chỗ" và cổng được nhả cho người khác.
 
-Booking chuyển từ PENDING sang CONFIRMED khi hệ thống chấp nhận khoản thanh toán hợp lệ, đúng số tiền, loại tiền và tham chiếu trong cửa sổ còn hiệu lực. Trang báo thanh toán thành công hoặc việc quay lại ứng dụng chưa chứng minh booking đã CONFIRMED; cần đọc trạng thái từ ChargeOps.
+## 3. Khi nào lượt đặt được xác nhận
 
-Lần xác nhận hợp lệ đầu tiên ghi thời điểm xác nhận thanh toán và hạn hủy hoàn tiền. Thông báo lặp không đặt lại các mốc này. Một thông báo thất bại đến sau không được hạ cấp khoản thanh toán đã thành công.
+1. Lượt đặt chuyển sang "Đã xác nhận" khi hệ thống nhận được khoản thanh toán hợp lệ: đúng số tiền, đúng mã tham chiếu và trong hạn giữ chỗ.
+2. Trang báo thành công của cổng thanh toán, hay việc quay lại ứng dụng, chưa chứng minh lượt đặt đã được xác nhận. Hãy xem trạng thái trong ứng dụng.
+3. Thời điểm xác nhận đầu tiên được ghi lại, và hạn hoàn đủ khi hủy được tính từ đó. Thông báo lặp lại không đặt lại các mốc này.
 
-## BP-04 — Tiền thiếu, thừa, không khớp hoặc đến muộn
+## 4. Tiền thiếu, dư, đến trễ hoặc không khớp
 
-Nhiều khoản thiếu không tự cộng dồn để xác nhận gói. Khoản thừa không tự được cắt một phần để xác nhận. Khoản không khớp hoặc đến muộn được lưu để đối soát riêng; không tự hồi sinh booking EXPIRED hoặc CANCELLED.
+1. Nhiều khoản thiếu không được cộng dồn để xác nhận lượt đặt.
+2. Khoản dư không được cắt bớt để xác nhận lượt đặt.
+3. Khoản không khớp hoặc đến sau hạn được lưu lại để đối soát riêng, và không làm lượt đặt đã hết hạn hay đã hủy hoạt động trở lại.
+4. Một thông báo lặp lại của cùng giao dịch không bị tính là thu hai lần. Hai khoản chuyển với mã tham chiếu khác nhau là hai khoản riêng.
+5. Ví dụ: lượt đặt 120.000 đ đã được thanh toán đúng, rồi có thêm một khoản 120.000 đ nữa. Khoản thứ hai không được tính cho lượt đặt; nó được đối soát riêng và không có cam kết tự động trả lại.
 
-Một thông báo lặp về cùng giao dịch không tạo lần thu thứ hai. Hai khoản tiền vào có tham chiếu khác nhau là hai receipt cần theo dõi. Nếu gói 120.000 đồng đã được thanh toán đúng rồi có thêm khoản 120.000 đồng, khoản thứ hai chưa được áp dụng cho gói. Không cam kết tự động hoàn khoản dư; xử lý khoản dư và hủy gói là hai việc riêng.
+## 5. Hai mốc 10 phút khác nhau
 
-## BP-05 — Hai đồng hồ khác nhau
-
-Hạn giữ chỗ bắt đầu từ lúc **tạo booking**. Ân hạn hủy mặc định 10 phút bắt đầu từ lần đầu **xác nhận thanh toán**, bị giới hạn bởi giờ bắt đầu đã đặt. Không cộng hai khoảng này thành một hạn chung.
-
-Ví dụ tạo lúc 08:50, xác nhận lúc 08:58, phiên bắt đầu 11:00: hạn giữ chỗ là 09:00, hạn hủy hoàn đủ giá gói là 09:08. Đúng 09:08 không còn hoàn do đổi ý. Cấu hình mới không tính lại hạn đã lưu của booking cũ.
-
-## BP-06 — Ý nghĩa thanh toán trong demo
-
-Hiện tại dùng Simulator, chưa chuyển tiền qua ngân hàng thật. Kết quả thu/hoàn thành công của Simulator là kết quả mô phỏng, không chứng minh người dùng đã nhận tiền thật. Không có chức năng rút ví hoặc chi trả cho chủ trạm trong phạm vi hiện tại.
-
-## Câu hỏi thường gặp
-
-**Tôi thử thanh toán lại thì có thêm 10 phút không?** Không, vẫn dùng hạn giữ chỗ ban đầu (BP-02).
-
-**Chatbot có thể xác nhận tôi đã trả tiền chưa?** Tài liệu này chỉ giải thích quy tắc. Trạng thái, giá và hạn của booking cụ thể phải đọc từ ứng dụng/API có quyền truy cập; chatbot không được đoán từ ví dụ (BP-03).
-
-**Tôi cần hủy?** Đọc Hủy và hoàn tiền, đặc biệt CR-02 và CR-03.
-
-## Căn cứ và điều hướng
-
-- 00 - ChargeOps Knowledge Hub · Bộ nguồn BKG-067.
-- Hợp đồng API, luồng thanh toán và xác nhận hủy.
-- Cấu hình thời gian.
-- Phạm vi Simulator và tài chính Owner.
-- Bản tương đương tiếng Anh: booking-and-payment-en-version.$document$,
-'bkg067-2026-10-08-r1','vi');
+1. **Hạn giữ chỗ** tính từ lúc **bấm đặt**: quá hạn thì lượt đặt hết hạn.
+2. **Hạn hoàn đủ khi hủy** tính từ lúc **thanh toán được xác nhận**, và không muộn hơn giờ bắt đầu.
+3. Ví dụ: tạo lúc 08:50, xác nhận lúc 08:58, phiên bắt đầu 11:00. Hạn giữ chỗ là 09:00. Hạn hoàn đủ là 09:08. Hai mốc này không cộng dồn với nhau.$document$,
+'legal-2026-11-28-r1','vi');
 
 -- Source: docs/ChargeOps/Booking/01-backend-design.md | Sections 2, 6, 7
 -- Source: docs/ChargeOps/Booking/README.md | Station failure invariant; MVP scope
@@ -818,47 +1026,55 @@ INSERT INTO chargeops_legal_seed VALUES (
 'station-incident-and-support-policy',
 'OPERATIONAL_REGULATION',
 'ALL',
-'Lỗi trạm và trách nhiệm',
-'ChargeOps Booking v4.9',
-'Quy tắc Booking v4.9; Simulator, snapshot và quyền thao tác theo API.',
-$document$# Lỗi trạm và trách nhiệm Owner, Staff, Admin
+'Sự cố trạm và trách nhiệm xử lý',
+'ChargeOps · Hỗ trợ',
+'Ai làm gì khi trạm gặp sự cố, khi nào được chuyển lên Quản trị viên và khi nào tài xế được hoàn 100%.',
+$document$# Sự cố trạm và trách nhiệm xử lý
 
-Phiên bản nội dung: **bkg067-2026-10-09-r1**. ChargeOps Booking v4.9, tài chính Simulator. Đây là hướng dẫn quy tắc chung; quyền và trạng thái của vụ việc cụ thể do API có quyền trả về.
+Văn bản này áp dụng cho tài xế, nhân viên trạm, chủ trạm và Quản trị viên ChargeOps. Nó cho biết ai làm gì khi trạm gặp sự cố, và khi nào tài xế được hoàn tiền.
 
-## SF-01 — Chứng cứ và an toàn vận hành
+## Tóm tắt: ai làm gì
 
-Ticket, Incident và finding ghi lại thông tin/kết luận kỹ thuật để xử lý sự cố. Chúng không tự xác lập nghĩa vụ hoàn, không chứng minh tiền đã trả. Với phiên đang hoạt động, xử lý an toàn qua Incident/resolve-session trước quyết định tài chính cho booking terminal. Luồng booking chưa check-in dùng command hủy phù hợp, không tự đổi trạng thái bằng nội dung chatbot.
+- **Tài xế**: gửi phiếu hỗ trợ cho lượt đặt bị ảnh hưởng.
+- **Nhân viên trạm**: kiểm tra và ghi nhận tình trạng kỹ thuật.
+- **Chủ trạm**: quyết định có phải lỗi trạm hay không.
+- **Quản trị viên ChargeOps**: chỉ xem xét phiếu đã được chuyển lên, và có thể xác định tài xế được hoàn tiền kể cả khi chủ trạm không đồng ý.
+- **Kết quả**: lỗi trạm được xác nhận thì tài xế được hoàn 100% giá gói.
 
-## SF-02 — Quyền Staff
+## 1. Báo sự cố
 
-Staff được phân công ACTIVE đúng trạm có thể xử lý vận hành và ghi finding trong phạm vi/vòng ticket cho phép. Staff không quyết định trách nhiệm tài chính, không grant khoản hoàn và không thử lại Simulator refund. Finding STATION_FAILURE là chứng cứ, không phải quyết định hoàn tiền.
+1. Tài xế gửi phiếu hỗ trợ loại "Sự cố sạc pin", gắn với lượt đặt và mô tả điều đã xảy ra.
+2. Nếu thiết bị có dấu hiệu nguy hiểm (nóng, khói, tia lửa), hãy ngừng sạc, tránh xa và báo người tại trạm trước. Chuyện hoàn tiền xử lý sau qua phiếu hỗ trợ.
+3. Với lượt đặt chưa check-in, tài xế không nên dùng hủy do đổi ý để thay cho việc báo sự cố, vì hủy do đổi ý chỉ được hoàn theo hạn hủy.
 
-## SF-03 — Quyền Owner và escalation
+## 2. Nhân viên trạm
 
-Owner đúng scope trạm/snapshot booking có thể nhận trách nhiệm lỗi trạm theo điều kiện API. Owner vẫn có thể chủ động nhận trách nhiệm khi case đã escalated, không phải chờ Admin phân xử. Quyền ghi finding kỹ thuật tại trạm có thể bị khóa khi escalation; việc này không đồng nghĩa mất command nhận trách nhiệm độc lập.
+1. Nhân viên được phân công tại trạm kiểm tra thiết bị và ghi kết luận kỹ thuật vào phiếu.
+2. Kết luận kỹ thuật là thông tin tham khảo. Nhân viên không quyết định trách nhiệm, không cấp hoàn tiền và không bấm thử lại hoàn tiền.
 
-Không suy quyền tài chính từ việc đang sở hữu trạm hoặc đóng vai handler: backend kiểm tra scope, snapshot và trạng thái. Owner chỉ retry khoản hoàn khi hệ thống cho phép; quyết định trách nhiệm không đảm bảo mọi attempt thành công.
+## 3. Chủ trạm
 
-## SF-04 — Quyền Admin
+1. Chủ trạm xem phiếu ở trang "Hỗ trợ" và quyết định có nhận lỗi trạm hay không.
+2. Chủ trạm nên trả lời trong 24 giờ kể từ tin nhắn gần nhất của tài xế.
+3. Chủ trạm vẫn có thể nhận lỗi trạm sau khi phiếu đã được chuyển lên Quản trị viên. Trong lúc phiếu đang được Quản trị viên xem xét, trạm có thể bị tạm khóa việc ghi thêm kết luận kỹ thuật.
 
-Admin rà chính sách tài chính trong **đúng case escalated đang có hiệu lực**. Finding bổ sung của Admin vẫn là chứng cứ; financial grant là command riêng có kiểm tra quyền và version. Grant đủ căn cứ xác lập nghĩa vụ hoàn đủ giá gói, kể cả Owner không đồng ý; insufficient evidence không tạo khoản hoàn mới hoặc hủy nghĩa vụ đã có.
+## 4. Chuyển lên Quản trị viên
 
-Không có Admin queue refund toàn nền tảng, Manual Record chuyển tiền hoặc payout Owner trong demo. Điều phối handler, RETURN_TO_STATION và CLOSE_SUPPORT_CASE là thao tác hỗ trợ riêng; chúng không thay financial decision hoặc kết quả refund.
+Tài xế có thể yêu cầu Quản trị viên ChargeOps xem xét khi:
 
-## SF-05 — Phạm vi hoàn và trạng thái thực thi
+- trạm chưa trả lời sau 24 giờ kể từ tin nhắn gần nhất của tài xế; hoặc
+- trạm kết luận không phải lỗi thiết bị và tài xế không đồng ý.
 
-Lỗi trạm được xác lập trách nhiệm hợp lệ và đủ điều kiện payment/receipt của refund core áp dụng **100% giá gói**, kể cả giữa phiên hoặc sau no-show. Không hoàn theo phần giờ còn lại và không hoàn trùng số đã hoàn. Khoản dư/UNAPPLIED đối soát riêng, không tự thuộc nghĩa vụ hoàn gói.
+Quản trị viên có thể trả phiếu về trạm để tiếp tục xử lý, kết thúc phiếu kèm lý do, hoặc xác định tài xế được hoàn tiền. Nếu Quản trị viên kết luận chưa đủ căn cứ, không có khoản hoàn mới nào được tạo, còn khoản hoàn đã có từ trước vẫn giữ nguyên. Quản trị viên chỉ quyết định về tiền trong phiếu cụ thể đã được chuyển lên; không có hàng chờ duyệt hoàn tiền chung cho toàn hệ thống.
 
-Nghĩa vụ PENDING chưa chứng minh hoàn thành công; attempt FAILED vẫn để nghĩa vụ PENDING. Theo dõi kết quả Simulator và chỉ retry khi đủ guard. Đóng ticket không là SUCCEEDED; Simulator không chứng minh giao dịch ngân hàng thật.
+## 5. Hoàn tiền khi lỗi trạm được xác nhận
 
-## Căn cứ và điều hướng
-
-- 34-owner-simulator-finance-policy-and-root-refactor.vi: phạm vi actor/tài chính.
-- 37-bkg-056-station-failure-cancellation-and-refund-alignment.vi: trách nhiệm lỗi trạm.
-- 41-bkg-057-admin-refund-policy-backend-checkpoint.vi: rà chính sách đúng case.
-- 53-bkg-075-dispatch-and-owner-retry-verification.vi: retry và attempt chưa rõ kết quả.
-- station-failure-and-responsibility-en-version: bản Anh cùng revision.$document$,
-'bkg067-2026-10-09-r1','vi');
+1. Tài xế được hoàn 100% giá gói, kể cả khi sự cố xảy ra giữa phiên hoặc sau khi lượt đặt bị tính vắng mặt.
+2. Không hoàn theo phần thời gian còn lại. Mỗi lượt đặt được hoàn tối đa một lần giá gói.
+3. Lượt đặt phải có khoản thanh toán hợp lệ. Tiền dư, đến trễ hoặc không khớp được đối soát riêng.
+4. Xác nhận lỗi trạm và chuyển tiền là hai bước khác nhau. Trạng thái khoản hoàn được theo dõi riêng (xem "Hoàn tiền và sổ đối soát của chủ trạm").
+5. Phiếu đã đóng không có nghĩa là tiền đã được hoàn.$document$,
+'legal-2026-11-28-r1','vi');
 -- Source: docs/ChargeOps/License/license-station-eligibility-policy.vi.md | Final policy sections 4-7
 -- Source: docs/ChargeOps/Discovery/driver-station-discovery-flow.vi.md | FR02/FR03/FR04
 -- Source: docs/ChargeOps/Booking/01-backend-design.md | Sections 5, 7
@@ -1025,79 +1241,104 @@ A license change does not automatically change station, charger, or connector st
 -- Role implementation: docs/ChargeOps/Station/staff-operations-backend-rebaseline-2026-10-05.vi.md
 -- Source: docs/ChargeOps/Booking/01-backend-design.md | Section 7
 INSERT INTO chargeops_legal_seed VALUES (
-'station-staff-access-policy','OPERATIONAL_REGULATION','OWNER',
-'Quy định phân công nhân viên và phạm vi truy cập','ChargeOps · Nhân viên trạm',
-'STAFF là vai trò tài khoản riêng; assignment ACTIVE xác định phạm vi vận hành theo trạm, tách khỏi quyền tài chính.',
-$document$# Quy định phân công nhân viên và phạm vi truy cập
+'station-staff-access-policy',
+'OPERATIONAL_REGULATION',
+'OWNER',
+'Quy định nhân viên trạm: quyền và giới hạn',
+'ChargeOps · Nhân viên trạm',
+'Nhân viên trạm được làm gì, không được làm gì và quyền thay đổi ra sao khi phân công kết thúc.',
+$document$# Quy định nhân viên trạm: quyền và giới hạn
 
-> Phạm vi: Quy tắc phân quyền theo Vault và thiết kế Booking v4.9. Nội dung không xác nhận mọi màn hình hoặc nghiệp vụ tài chính đã được triển khai.
+Văn bản này dành cho chủ trạm và nhân viên trạm. Nó cho biết nhân viên được làm gì, không được làm gì, và quyền thay đổi ra sao khi phân công kết thúc.
 
-## 1. Bản chất quyền nhân viên
-STAFF là vai trò tài khoản riêng, được tạo qua quy trình mời. Assignment ACTIVE mới cấp quyền vận hành tại trạm được giao; role STAFF tự nó không cấp quyền trên mọi trạm. Tài khoản DRIVER hiện hữu có thể được chuyển sang STAFF qua luồng phân công tương thích.
+## Tóm tắt nhanh
 
-Một người chỉ thao tác trong phạm vi trạm được giao. Máy chủ kiểm tra quyền cho từng yêu cầu, không dựa riêng vào việc giao diện có nút thao tác.
+- Nhân viên chỉ làm việc ở **trạm được giao**, khi phân công còn hiệu lực.
+- Nhân viên lo vận hành và ghi nhận tình trạng kỹ thuật. Nhân viên **không** đụng đến tiền, giấy phép hay quyết định hoàn tiền.
+- Phân công kết thúc thì quyền tại trạm đó kết thúc ngay.
 
-## 2. Công việc vận hành
-Nhân viên tiếp cận thông tin vận hành, booking và phiếu hỗ trợ cần thiết theo quyền tại trạm, hỗ trợ giám sát và xác minh sự cố. Ghi nhận lỗi phải gắn với trạm và booking liên quan, có căn cứ để xử lý tiếp.
+## 1. Trở thành nhân viên trạm
 
-Khi phân công không còn ACTIVE, quyền phát sinh từ phân công đó không còn áp dụng cho yêu cầu mới. Không dùng quyền tại một trạm để xem hoặc sửa dữ liệu trạm khác.
+1. Chủ trạm gửi lời mời ở trang "Nhân viên" và chọn trạm giao việc.
+2. Người được mời chấp nhận lời mời để có vai trò nhân viên trạm. Một tài khoản tài xế đang có cũng có thể nhận lời mời này.
+3. Vai trò nhân viên tự nó không cho quyền ở mọi trạm. Quyền chỉ có ở trạm nằm trong phân công còn hiệu lực.
 
-## 3. Giới hạn dữ liệu tài chính
-Dữ liệu trả cho nhân viên vận hành không bao gồm số tiền, doanh thu, thông tin thanh toán và trường ngân hàng. Nhân viên không quản lý license, thực hiện hoàn/chi trả hoặc tự xác nhận đã chuyển tiền.
+## 2. Nhân viên được làm gì tại trạm được giao
 
-Nhân viên xác minh lỗi trạm không thay thế quyết định hay thao tác tài chính có thẩm quyền. Phiếu đã được nhân viên xử lý không đồng nghĩa tài xế đã nhận hoàn.
+- Xem tổng quan trạm, trụ sạc, cổng sạc và các lượt đặt tại trạm.
+- Cập nhật trạng thái vận hành của trụ và cổng sạc, ví dụ khi thiết bị hỏng hoặc đang bảo trì.
+- Tiếp nhận và trả lời phiếu hỗ trợ của tài xế.
+- Ghi kết luận kỹ thuật cho sự cố, ví dụ "Lỗi phía trạm" hoặc "Không phải lỗi phía trạm". Kết luận này là thông tin để chủ trạm quyết định, không phải quyết định hoàn tiền.
 
-## 4. Phân biệt chủ thể
-Tài xế chỉ xem và thao tác booking, phiếu hỗ trợ của mình. Owner quản lý tài chính đúng trạm, nhận trách nhiệm thường lệ và thử lại hoàn Simulator khi hệ thống cho phép; không tự ghi kết quả chuyển tiền. Admin chỉ rà chính sách tài chính trong vụ việc cụ thể đã chuyển lên. Staff chỉ có quyền vận hành/bằng chứng, không quyết định trách nhiệm hoặc hoàn tiền. Phạm vi hiện tại không có chi trả Owner.
+## 3. Nhân viên không được làm gì
 
-Khi phát hiện truy cập vượt phạm vi, cần ghi nhận để kiểm tra phân công và quyền; không chia sẻ tài khoản chủ trạm cho nhân viên để vượt giới hạn.
+- Xem số tiền, doanh thu, thông tin thanh toán hoặc tài khoản ngân hàng.
+- Quản lý giấy phép hay biểu giá.
+- Quyết định có phải lỗi trạm hay không, cấp hoàn tiền hoặc bấm thử lại hoàn tiền.
+- Xem hoặc sửa dữ liệu của trạm khác.
 
-## Căn cứ nghiệp vụ
-- ChargeOps Vault — glossary-and-business-rules-ssot: supersession BR-ACC-01; Station/staff-operations-backend-rebaseline-2026-10-05: Staff role, invitation và assignment.
-- Booking/01-backend-design: mục 7, giới hạn quyền vận hành và trường tài chính.$document$,
-'bkg067-2026-11-17-r1','vi');
+## 4. Khi phân công kết thúc
+
+1. Quyền tại trạm đó chấm dứt đối với mọi thao tác mới.
+2. Máy chủ kiểm tra quyền ở từng yêu cầu. Việc giao diện vẫn hiện một nút không có nghĩa là thao tác đó được phép.
+
+## 5. Trách nhiệm chung
+
+1. Chủ trạm không đưa tài khoản của mình cho nhân viên dùng để vượt giới hạn.
+2. Khi ghi nhận sự cố, hãy gắn đúng trạm và lượt đặt, và mô tả rõ những gì bạn quan sát được.
+3. Phiếu đã được nhân viên xử lý không có nghĩa là tài xế đã được hoàn tiền.
+4. Nếu thấy mình xem được dữ liệu ngoài phạm vi được giao, hãy báo cho chủ trạm hoặc Quản trị viên ChargeOps để kiểm tra lại phân công.$document$,
+'legal-2026-11-28-r1','vi');
 -- English translation of station-staff-access-policy; same content revision as the Vietnamese source.
 INSERT INTO chargeops_legal_seed VALUES (
 'station-staff-access-policy-en',
 'OPERATIONAL_REGULATION',
 'OWNER',
-'Station Staff Assignment and Access Policy',
-'ChargeOps · Station Staff',
-'Distinguishes the STAFF account role from an active station assignment and defines operational and financial access boundaries.',
-$document$# Station Staff Assignment and Access Policy
+'Station Staff: Permissions and Limits',
+'ChargeOps · Station staff',
+'What station staff can and cannot do, and how access changes when an assignment ends.',
+$document$# Station Staff: Permissions and Limits
 
-> Scope: These rules follow the current ChargeOps role and station-assignment model. They do not confirm that every described screen or financial workflow is available in every runtime.
+This document is for station owners and station staff. It explains what staff can and cannot do, and how their access changes when an assignment ends.
 
-## 1. What Staff access means
+## Quick summary
 
-**STAFF** is a distinct account role created through an invitation flow. An **ACTIVE** assignment grants operational access only to the assigned station; the **STAFF** role alone does not grant access to every station. An existing **DRIVER** account may be promoted to **STAFF** through the compatible assignment flow.
+- Staff only work at **the stations they are assigned to**, while the assignment is active.
+- Staff handle operations and record technical findings. Staff **never** handle money, licenses or refund decisions.
+- When an assignment ends, access to that station ends immediately.
 
-A staff member may act only within the assigned station. The server checks authorization for each request; access is not granted merely because an action appears in the interface.
+## 1. Becoming station staff
 
-## 2. Station operations
+1. The station owner sends an invitation from the "Staff" page and picks the stations to assign.
+2. The invited person accepts the invitation to get the station staff role. An existing driver account can also accept an invitation.
+3. The staff role by itself grants no access to any station. Access exists only at stations in an active assignment.
 
-Staff may access operational information, bookings, and support tickets needed to monitor the assigned station and investigate incidents. Incident findings should identify the relevant station and booking and include supporting evidence.
+## 2. What staff can do at assigned stations
 
-When an assignment is no longer **ACTIVE**, permissions from that assignment no longer apply to new requests. An assignment at one station does not grant access to another station.
+- View the station overview, chargers, connectors and bookings at the station.
+- Update the operating status of chargers and connectors, for example when equipment breaks or is under maintenance.
+- Receive and reply to drivers' support tickets.
+- Record technical findings for incidents, such as "Station failure" or "Not a station failure". A finding is information for the owner's decision, not a refund decision.
 
-## 3. Financial data boundaries
+## 3. What staff cannot do
 
-In the station-operations scope, Staff responses do not include amounts, station revenue, payment information, or bank-account fields. Staff cannot manage licenses, execute refunds or payouts, or confirm that a transfer occurred.
+- See amounts, revenue, payment details or bank accounts.
+- Manage licenses or rates.
+- Decide whether there was a station failure, grant refunds or retry refunds.
+- View or edit another station's data.
 
-A technical finding about a station incident is evidence. It does not replace an authorized responsibility decision or financial action. A ticket handled by Staff does not mean the Driver has received a refund.
+## 4. When an assignment ends
 
-## 4. Distinguishing account roles and actors
+1. Access to that station ends for every new action.
+2. The server checks permissions on every request. A button still visible on screen does not mean the action is allowed.
 
-Drivers view and manage their own bookings and support tickets. Owners manage finances for their stations, may accept ordinary responsibility, and may retry a Simulator refund when the system permits; none of these actions proves a bank transfer. Admins review financial policy only in a specific escalated case. Staff are limited to station operations and technical evidence; they do not decide financial responsibility or issue refunds.
+## 5. Shared responsibilities
 
-If access appears to exceed the assigned scope, review the assignment and authorization. Do not share an Owner account with Staff to bypass access boundaries.
-
-## Business references
-- ChargeOps Vault: glossary-and-business-rules-ssot, BR-ACC-01 supersession and BR-ACC-04/05.
-- ChargeOps Vault: Station/staff-operations-backend-rebaseline-2026-10-05.vi.
-- ChargeOps Vault: Booking/01-backend-design, section 7.$document$,
-'bkg067-2026-11-17-r1','en'
-);
+1. Owners must not hand their own account to staff to get around these limits.
+2. When recording an incident, link the correct station and booking, and describe clearly what you observed.
+3. A ticket handled by staff does not mean the driver has been refunded.
+4. If you find you can see data outside your assignment, tell the station owner or a ChargeOps administrator so the assignment can be checked.$document$,
+'legal-2026-11-28-r1','en');
 
 -- Source: docs/ChargeOps/Connector/chargepoint-connector-invariants-t17.md | Sections 1-3
 -- Source: docs/ChargeOps/Charge Point/api_design_document_chargepoint_connector_admin_apis.md | Sections 1-2
@@ -1192,469 +1433,443 @@ $document$,
 -- Source: docs/ChargeOps/Booking/34-owner-simulator-finance-policy-and-root-refactor.vi.md
 -- Source: docs/ChargeOps/Booking/54-bkg-064-owner-finance-ledger-and-simulator-summary.vi.md
 -- Source: docs/ChargeOps/Knowledge/Published/refund-attempts-and-owner-ledger.vi.md
-INSERT INTO chargeops_legal_seed VALUES (
-'owner-payout-and-adjustment-policy',
-'OPERATIONAL_REGULATION',
-'OWNER',
-'Nghĩa vụ hoàn, thử lại và sổ Owner',
-'ChargeOps Booking v4.9',
-'Quy tắc Booking v4.9; Simulator, snapshot và quyền thao tác theo API.',
-$document$# Nghĩa vụ hoàn, thử lại và sổ đối soát Owner
-
-Phiên bản nội dung: **bkg067-2026-10-09-r1**. ChargeOps Booking v4.9. Thu tiền và hoàn trong demo dùng Simulator; không có payout, ví rút tiền hoặc xác nhận ngân hàng thật.
-
-## RL-01 — Nghĩa vụ khác lần thực thi
-
-Refund là nghĩa vụ hoàn đủ giá gói theo policy/decision hợp lệ, có trạng thái PENDING hoặc SUCCEEDED. RefundAttempt là một lần thực thi với trạng thái STARTED, SUCCEEDED hoặc FAILED, giữ audit và idempotency. FAILED không xóa nghĩa vụ PENDING. Hủy booking, nhận trách nhiệm, grant hoặc đóng ticket thành công chưa chứng minh hoàn SUCCEEDED.
-
-## RL-02 — Lần đầu và thử lại
-
-Refund core có thể phát attempt đầu sau commit theo policy đã duyệt. Khi lần trước FAILED đã xác định kết quả, Owner đúng scope có thể retry nếu guard hiện hành cho phép. Không hứa retry tự động. Staff không retry; Admin không dùng queue hoàn toàn nền tảng hoặc Manual Record để ghi tiền đã chuyển.
-
-Nếu attempt trước còn STARTED hoặc chưa rõ kết quả, không phát attempt mới để tránh hoàn trùng. Đọc trạng thái/khả năng thao tác từ API có quyền, theo hướng dẫn vận hành để đối soát kết quả cũ. Không đổi trạng thái bằng tay hoặc dùng idempotency key mới để vượt guard.
-
-## RL-03 — Điều kiện receipt và chống hoàn trùng
-
-Nghĩa vụ hoàn gói dựa trên payment/receipt hợp lệ đã áp dụng cho booking; lệnh có thể trả NOT_READY khi căn cứ chưa sẵn sàng. Khoản thiếu/thừa/đến muộn/không khớp ở UNAPPLIED không tự tạo khoản hoàn gói và không tự khôi phục booking. Khoản dư cần đối soát riêng; không cam kết tự trả ngân hàng.
-
-Lỗi trạm hợp lệ hoàn 100% giá gói kể cả giữa phiên hoặc sau no-show, không hoàn lại phần đã SUCCEEDED. Đồng thời hoặc replay không được tạo khoản hoàn trùng; tuân thủ version/idempotency và điều kiện máy chủ trả về.
-
-## RL-04 — Sổ Owner và cách đọc số liệu
-
-Sổ đối soát Owner ghi thu tiền gói hợp lệ và hoàn Simulator theo phạm vi tài chính được cấp. Gross là tổng receipt APPLIED khớp giá gói, không gồm khoản UNAPPLIED. Refund đã SUCCEEDED mới giảm net; nghĩa vụ PENDING hiển thị riêng, không coi đã chuyển tiền. Net = gross - refunds SUCCEEDED trong cùng phạm vi/bộ lọc báo cáo.
-
-Sổ này không là số dư ví, tiền có thể rút hoặc payout. Không cộng lịch sử attempt làm nhiều lần hoàn, không coi FAILED là đã trả. Booking dùng snapshot tài chính/Owner đã chốt; đổi chủ trạm không tự chuyển quyền và số liệu lịch sử sang Owner mới.
-
-## RL-05 — Giới hạn tư vấn
-
-FAQ giải thích trạng thái và quy tắc, không xác định số tiền hay quyền retry của đơn cụ thể khi thiếu API có quyền. Luôn kiểm tra obligation, attempt, căn cứ receipt và trạng thái mới nhất trước thao tác. Kết quả Simulator SUCCEEDED chỉ chứng minh hoàn mô phỏng; không báo ngân hàng đã nhận.
-
-## Căn cứ và điều hướng
-
-- 34-owner-simulator-finance-policy-and-root-refactor.vi: ranh giới Simulator.
-- 53-bkg-075-dispatch-and-owner-retry-verification.vi: retry/STARTED.
-- 55-bkg-065-owner-ledger-and-refund-full-flow-verification.vi: gross/refund/net.
-- glossary-and-business-rules-ssot: BR-PAY-07/08/09.
-- refund-attempts-and-owner-ledger-en-version: bản Anh cùng revision.$document$,
-'bkg067-2026-10-09-r1','vi');
+-- Retired in legal-2026-11-28-r1: owner-payout-and-adjustment-policy duplicated refund-attempts-and-owner-ledger-policy.
+-- Flyway V73 deactivates it on existing databases; fresh databases never create it.
 
 -- Published source: docs/ChargeOps/Knowledge/Published/booking-and-payment-en-version.md
 INSERT INTO chargeops_legal_seed VALUES (
-'payment-reconciliation-policy-en','OPERATIONAL_REGULATION','ALL','Booking and payment policy','ChargeOps · Payment','Package price, payment hold, confirmation and Simulator reconciliation.',
-$document$# Booking and payment
+'payment-reconciliation-policy-en',
+'OPERATIONAL_REGULATION',
+'ALL',
+'Booking and Payment Policy',
+'ChargeOps · Payment',
+'The package price, the 10-minute hold, when a booking is confirmed, and how short, excess or late payments are handled.',
+$document$# Booking and Payment Policy
 
-Content revision: **bkg067-2026-10-08-r1**. Scope: ChargeOps Booking v4.9 with Simulator payments. Display time zone: Vietnam (Asia/Ho_Chi_Minh). Examples use default settings; the server supplies each booking's actual deadlines.
+> **Final-year project demo.** Payments run in a test environment (SePay Test Mode or the built-in simulator). The system blocks connections to real payment environments, so no real money is transferred.
 
-## BP-01 — Package price and booking acceptance
+This document explains the package price, the 10-minute hold, when a booking is confirmed, and how short, excess or late payments are handled. Examples use the default settings and Vietnam time.
 
-The driver prepays the full time-package price, without a deposit or wallet top-up. There is no separate booking commission or booking fee; the owner's license fee is separate. The package price is not an invoice based on measured energy consumption.
+## Quick summary
 
-A price preview does not reserve a slot. After the driver agrees and the system successfully creates the booking, it is PENDING with a stored price and hold deadline. If the price or policy changes before creation, the system asks the driver to review and agree again.
+- Prepay the full time-package price. No deposit, no wallet top-up, no fee or commission.
+- A booking is held for **10 minutes from when you tap Book**. Retrying payment does not add time.
+- A booking is only secured once the app shows "Confirmed".
+- Short, excess, late or mismatched payments are reconciled separately.
 
-## BP-02 — Payment hold deadline
+## 1. The package price
 
-The default hold is **10 minutes from booking creation**. Creating checkout data or retrying does not extend it. A payment can only be applied when the server processes it before the booking deadline and before any separate payment expiry. The window is closed at the exact deadline.
+1. You buy the use of one connector for a period of time. The package price is not an invoice based on measured kWh.
+2. Viewing a price does not hold the connector or the price. When you tap Book, the system recalculates the price. If the price or policy has changed since you viewed it, you must agree again.
+3. When the booking is created, its price is fixed for that booking.
+4. The station owner's license fee is a separate matter between the owner and ChargeOps and is not added to your price.
 
-Example: a booking created at 08:50 expires at 09:00. Confirmation at 08:59 is within the hold; at 09:00 it is too late. The phone clock or the timestamp in a payment notification cannot restore an expired slot.
+## 2. The 10-minute hold
 
-## BP-03 — When is a booking confirmed?
+1. A new booking shows "Pending" and is held for 10 minutes from creation.
+2. Generating a new payment code or retrying payment does not extend this hold.
+3. Example: created at 08:50, so the hold ends at 09:00. A payment confirmed at 08:59 is in time; at 09:00 the hold has expired.
+4. If payment is not confirmed in time, the booking becomes "Hold expired" and the connector is released.
 
-A booking changes from PENDING to CONFIRMED when the system accepts a valid payment with the correct amount, currency and reference within the active window. A success page or returning to the app does not prove that the booking is CONFIRMED; read its status from ChargeOps.
+## 3. When a booking is confirmed
 
-The first valid confirmation records the payment confirmation time and free-cancellation deadline. Repeated notifications do not reset them. A later failure notification must not downgrade an already successful payment.
+1. A booking becomes "Confirmed" when the system receives a valid payment: the right amount, the right reference and within the hold.
+2. A payment provider's success page, or returning to the app, does not prove the booking is confirmed. Check the status in the app.
+3. The first confirmation time is recorded, and the full-refund deadline for cancellation is calculated from it. Repeated notices do not reset these times.
 
-## BP-04 — Underpayment, overpayment, mismatches and late payments
+## 4. Short, excess, late or mismatched payments
 
-Multiple underpayments are not automatically combined to confirm a package. An overpayment is not automatically split to confirm it. Mismatched or late receipts are stored for separate reconciliation; they do not revive an EXPIRED or CANCELLED booking.
+1. Several short payments are not added up to confirm a booking.
+2. An excess payment is not trimmed to confirm a booking.
+3. A mismatched or late payment is stored for separate reconciliation and does not reactivate an expired or cancelled booking.
+4. A repeated notice for the same transaction is not counted twice. Two transfers with different references are two separate payments.
+5. Example: a 120,000 VND booking has been paid correctly, then another 120,000 VND arrives. The second payment is not applied to the booking; it is reconciled separately and there is no promise of an automatic return.
 
-A repeated notification for the same transaction does not create a second receipt. Two incoming payments with different references are two receipts to track. If a VND 120,000 package has been correctly paid and another VND 120,000 arrives, the second receipt is not applied to the package. Automatic return of excess funds is not promised; excess-payment handling and package cancellation are separate matters.
+## 5. Two different 10-minute deadlines
 
-## BP-05 — Two different clocks
-
-The payment hold starts at **booking creation**. The default 10-minute cancellation grace starts at the first **payment confirmation** and is capped by the booked start time. Do not combine the two periods into one deadline.
-
-Example: creation at 08:50, confirmation at 08:58 and a session starting at 11:00 mean a hold deadline of 09:00 and a full-refund cancellation deadline of 09:08. At exactly 09:08 there is no change-of-mind refund. New settings do not recalculate deadlines stored on existing bookings.
-
-## BP-06 — What payment means in the demo
-
-The current system uses Simulator payments, without real bank transfers. A successful Simulator collection or refund is a simulated outcome, not proof that real money reached a user. Wallet withdrawals and owner payouts are outside the current scope.
-
-## Frequently asked questions
-
-**Does retrying payment give me another 10 minutes?** No. The original hold deadline still applies (BP-02).
-
-**Can the chatbot confirm that I have paid?** This document explains rules only. A specific booking's status, price and deadlines must come from an authorized app/API lookup; the chatbot must not infer them from examples (BP-03).
-
-**How do I cancel?** Read Cancellation and refunds, especially CR-02 and CR-03.
-
-## Sources and navigation
-
-- 00 - ChargeOps Knowledge Hub · BKG-067 knowledge sources.
-- API contract, payment and cancellation consent flows.
-- Time configuration.
-- Simulator and owner finance scope.
-- Vietnamese equivalent: booking-and-payment.vi.$document$,
-'bkg067-2026-10-08-r1','en');
+1. The **payment hold** starts when you **tap Book**: if it runs out, the booking expires.
+2. The **full-refund deadline** starts when **payment is confirmed**, and is never later than the start time.
+3. Example: created at 08:50, confirmed at 08:58, starting at 11:00. The hold ends at 09:00. The full-refund deadline is 09:08. The two are never added together.$document$,
+'legal-2026-11-28-r1','en');
 
 -- Published source: docs/ChargeOps/Knowledge/Published/cancellation-and-refunds-en-version.md
 INSERT INTO chargeops_legal_seed VALUES (
-'cancellation-and-refund-policy-en','OPERATIONAL_REGULATION','ALL','Cancellation and refund policy','ChargeOps · Cancellation and refunds','Grace from payment confirmation, current refund consent and Simulator refunds.',
-$document$# Cancellation and refunds
+'cancellation-and-refund-policy-en',
+'OPERATIONAL_REGULATION',
+'ALL',
+'Cancellation and Refund Policy',
+'ChargeOps · Cancellation and refunds',
+'Cancellation cases, the full-refund deadline, timing examples, and why cancelled is not the same as refunded.',
+$document$# Cancellation and Refund Policy
 
-Content revision: **bkg067-2026-10-08-r1**. Scope: ChargeOps Booking v4.9 with Simulator refunds. Examples use default settings; the server supplies a specific booking's deadlines and amounts.
+This document explains when a driver is refunded after cancelling, how the deadline is calculated, and why "cancelled" is not the same as "refunded". Examples use the default settings; each booking's deadlines are shown in its booking details.
 
-## CR-01 — Cancellation before payment
+## Summary of cases
 
-A PENDING booking with an active hold can be cancelled without a package refund because no payment has been applied. Once the hold expires, this cancellation command is unavailable; read the latest status. Late or unapplied receipts require separate reconciliation.
+- Cancel while the booking is "Pending" (not paid yet): no cost.
+- Cancel before the full-refund deadline: **100%** of the package price is refunded.
+- Cancel after the full-refund deadline but before the check-in deadline: **0%** refund.
+- Miss check-in (no-show): **0%** refund.
+- Already checked in or charging: cannot cancel; ending early is not refunded.
+- Confirmed station failure: **100%** refund through the incident process, not the cancel button.
 
-## CR-02 — Change-of-mind cancellation after payment
+## 1. The full-refund deadline
 
-A CONFIRMED booking that has not been checked in receives **100% of the paid package price** if the server processes cancellation **before** the free-cancellation deadline. This deadline is the earlier of the first payment confirmation plus the grace period and the booked start time. The default grace period is 10 minutes.
+1. The full-refund deadline is the **earlier** of: 10 minutes after payment is confirmed, and the booked start time.
+2. A cancellation the server receives **before** this deadline is refunded 100%. At or after the deadline, the refund is 0%.
+3. Example 1: payment confirmed at 08:58, session starts at 11:00. The deadline is 09:08. Cancelling at 09:07 refunds 100%; at 09:08 it refunds 0%.
+4. Example 2: payment confirmed at 10:55, session starts at 11:00. The deadline is 11:00, because the start time comes before 11:05.
+5. The deadline is fixed when payment is confirmed. Later changes to system settings do not extend or shorten an existing booking's deadline.
+6. There is no 50% refund and no refund for unused minutes.
 
-At or after the deadline, a change-of-mind cancellation receives **0%**. While the booking remains CONFIRMED and the cancellation window is open, the driver may cancel for a zero refund; at the check-in cutoff the system rejects cancellation and applies the appropriate no-show handling. A checked-in booking cannot use change-of-mind cancellation. An ordinary no-show receives 0%; ending a session early does not reduce the package price. There is no 50% tier or refund calculated from unused minutes.
+## 2. Confirming the refund amount again
 
-Example: payment confirmed at 08:58, booked start at 11:00 and a 10-minute grace period give a deadline of 09:08. Cancellation processed at 09:07:59 refunds the full package; at exactly 09:08 the change-of-mind refund is zero. Use the deadline stored on an existing booking; later configuration changes do not extend or shorten it.
+1. Before cancelling, the app shows how much will be refunded so you can agree.
+2. If the amount changes in the meantime (for example, you tap right as the deadline passes), the booking is **not cancelled**. The app shows the new amount and asks you again.
+3. The system never cancels at 0% when you have just agreed to 100%.
 
-## CR-03 — Consent to the current refund amount
+## 3. Cancelled is not the same as refunded
 
-Before submitting cancellation, the app shows the refund amount for the driver to accept. The server rechecks the state, booking version, refund amount and policy version.
+1. A successful cancellation means the booking is closed and the connector is released.
+2. The refund has its own status in the booking details. It may still be in progress after the booking is cancelled.
+3. The demo uses a test environment, so "refund succeeded" does not mean real money reached your account.
 
-If those conditions changed, **BKG_CANCELLATION_CHANGED (409)** means **the booking was not cancelled**. The app reads the current booking, shows the updated amount and asks the driver to confirm again. It must not silently submit a zero-refund cancellation after the user accepted a full refund.
+## 4. Frequently asked questions
 
-## CR-04 — Station failure follows a separate process
+**I tapped Cancel before the deadline, but the network was slow and the server received it afterwards. What happens?** Deadlines follow the time the server receives the request, so the refund amount may change. The app will ask you again before cancelling.
 
-If the station cannot provide service, the driver reports an incident instead of using change-of-mind cancellation. The station's Owner accepts responsibility within their authority; Admin makes financial decisions only within a specific escalated case. Staff record technical evidence and do not decide responsibility or refunds.
+**My support ticket is closed. Have I been refunded?** Not necessarily. Check the refund status in the booking details.
 
-Valid station-failure responsibility together with a valid payment/receipt establishes an obligation to refund **100% of the package price**, including mid-session or after a no-show. An active session must be safely resolved through the incident process before a financial decision. A ticket, technical finding or Incident alone does not grant a refund; do not refund the same package amount twice. A closed ticket does not prove refund entitlement.
-
-## CR-05 — Refund obligation and execution outcome
-
-Successful cancellation and successful refund are separate outcomes. A refund obligation is PENDING or SUCCEEDED; each execution attempt is STARTED, SUCCEEDED or FAILED. A failed attempt leaves the obligation PENDING.
-
-The refund core may dispatch the first attempt after commit under an approved policy. After a confirmed failure, the Owner may retry through the system when current permissions and conditions allow it. Do not start another attempt while the previous one is STARTED or its outcome is unknown; do not manually claim that money was transferred. Automatic retries are not promised. Excess receipts that were not applied to the package are outside this package-refund obligation.
-
-Current refund outcomes come from the Simulator and do not prove real bank transfers. The Owner reconciliation ledger is not a withdrawable wallet balance; owner payouts are outside the current scope.
-
-## Frequently asked questions
-
-**What if I press Cancel before the deadline but the server processes it afterwards?** The server uses processing time, so the amount may change. Confirm again if you receive the error in CR-03.
-
-**The ticket is closed. Have I received a refund?** That cannot be concluded from the ticket; check the refund obligation and execution outcome (CR-04, CR-05).
-
-**Can the chatbot decide my booking's refund amount?** It must not infer it from this document. Read the current amount, deadline and state from the app or an authorized API.
-
-## Sources and navigation
-
-- 00 - ChargeOps Knowledge Hub · BKG-067 knowledge sources.
-- API contract, cancellation consent and 409 responses.
-- Time configuration and snapshots.
-- Station-failure responsibility.
-- Simulator refund scope.
-- Vietnamese equivalent: cancellation-and-refunds.vi.$document$,
-'bkg067-2026-10-08-r1','en');
+**The station is broken. Should I tap Cancel?** No. Send a support ticket in the "Charging Issue" category. Change-of-mind cancellation only refunds within the deadline in section 1.$document$,
+'legal-2026-11-28-r1','en');
 
 -- Source: docs/ChargeOps/Knowledge/Published/check-in-and-no-show-en-version.md
 INSERT INTO chargeops_legal_seed VALUES (
 'qr-check-in-and-no-show-policy-en',
 'OPERATIONAL_REGULATION',
 'ALL',
-'Check-in, no-show and session ending',
-'ChargeOps Booking v4.9',
-'Booking v4.9 rules; Simulator, snapshots and API-authorized actions.',
-$document$# Check-in, no-show and session ending
+'Check-in, No-show and Session End',
+'ChargeOps · Check-in',
+'When you can check in, how to scan the QR code, when a booking is a no-show, and how a session ends.',
+$document$# Check-in, No-show and Session End
 
-Content revision: **bkg067-2026-10-09-r1**. ChargeOps Booking v4.9; charging sessions and payments in the demo are simulated. Examples use default configuration and Vietnam time. A booking's actual deadlines come from the server and its snapshot, without recalculation using new configuration.
+This document explains when a driver can check in, how to scan the QR code, when a booking counts as a no-show, and how a charging session ends. Times in examples are Vietnam time.
 
-## CI-01 — Check-in window
+## Quick summary
 
-A booking must have valid confirmed payment before check-in. The window opens at `startAt` (inclusive) and closes **before** `checkInDeadline` (exclusive), by default `endAt - 15 minutes`. Do not use `startAt + 15 minutes`. For a 14:00–15:00 session, check-in is allowed from 14:00 until before 14:45; exactly 14:45 is closed. Server time governs, rather than button-press time or the phone clock.
+- Check in from **the start time** until **before the end time minus 15 minutes**.
+- Scan the QR code, then confirm. Scanning alone is not a check-in.
+- Miss check-in: the booking is cancelled as a no-show, with a 0% refund.
+- Arriving late does not extend the session. The session ends automatically at the end time.
 
-## CI-02 — QR scanning and confirmation
+## 1. When you can check in
 
-Scan a valid QR code for the booked connector to preview, then confirm check-in in the app. Previewing or scanning does not prove successful check-in. The server checks authorization, booking, connector, window and confirmation token; follow the rescan instructions for expired or used tokens. Do not share tokens or use another connector's QR to bypass validation.
+1. Only a "Confirmed" booking (paid successfully) can be checked in.
+2. The check-in window opens at the start time and closes **before** the end time minus 15 minutes.
+3. Example for 14:00–15:00: check in from 14:00 until before 14:45; at exactly 14:45 it is closed.
+4. Example for a 30-minute session from 14:00 to 14:30: you only have the first 15 minutes, from 14:00 until before 14:15.
+5. The server's clock decides, not your phone's clock.
 
-## CI-03 — No-show and late arrival
+## 2. Scanning and confirming
 
-At or after the cutoff, a CONFIRMED booking without check-in is recorded as CANCELLED with reason NO_SHOW. An ordinary no-show receives a **0%** refund. Late arrival does not move `endAt`, extend purchased duration or automatically grant a refund for unused time.
+1. Scan the QR code on **the exact connector you booked**. The app shows a preview with your station, connector and time.
+2. Check the details, then confirm. The server checks the booking, connector, time window and code before recording the check-in.
+3. Check-in codes expire. If a code has expired or has already been used, scan the correct connector's code again.
+4. Do not share codes and do not use another connector's code to get around the checks.
 
-A no-show does not remove the right to request verification of station failure. If the Owner accepts responsibility or Admin grants a refund in the exact escalated case, and refund-core receipt/payment requirements are met, a full-package refund obligation may be established; no duplicate refunds. A ticket or Staff finding alone does not grant a refund.
+## 3. No-show and late arrival
 
-## CI-04 — Ending a session and incidents
+1. If a "Confirmed" booking is not checked in by the check-in deadline, it becomes "Cancelled" for a no-show. Normally the refund is 0%.
+2. A no-show does not remove your right to report an incident. If a station failure is confirmed later, you still get a 100% refund of the package price.
+3. Arriving late does not move the end time, does not extend the time you bought, and does not refund the time lost.
 
-CHECKED_IN/CHARGING bookings are outside voluntary cancellation. Ending early does not automatically create a refund for unused minutes. Releasing availability does not promise resale of the final 15 minutes; new bookings still follow current availability, lead-time and time-step requirements.
+## 4. During and after the session
 
-For an incident during a session, report it and safely resolve the session through the Incident/resolve-session flow before a financial decision on a terminal booking. Stopping a session, recording an Incident or closing a ticket is not a refund decision. A substantiated station failure qualifies for **100% of the package price**, including mid-session, subject to responsibility and valid collection requirements; execution outcome is tracked separately.
+1. After check-in, the booking can no longer be cancelled for a refund.
+2. The session ends automatically at the end time. Ending early does not refund the remaining time.
+3. If something goes wrong during the session, report it with a support ticket. The station stops the session safely first, and money decisions come afterwards. Stopping a session or closing a ticket does not mean a refund has been paid.
+4. Charger and session states in the demo are simulated.
 
-## CI-05 — Current configuration and existing bookings
+## 5. Deadlines are fixed per booking
 
-Pre-booking information uses current policy. An existing booking's check-in cutoff, price and deadlines use that booking's committed data. Configuration changes do not extend old bookings. When data cannot be loaded, the app/chatbot must state that information is missing, without inventing deadlines or refund entitlement.
-
-## Sources and navigation
-
-- glossary-and-business-rules-ssot: BR-BOK-04/05/06/07, BR-PAY-07/08.
-- 06-bkg-002-system-config-and-booking-policy: configuration and snapshots.
-- 37-bkg-056-station-failure-cancellation-and-refund-alignment.vi: station failure.
-- check-in-and-no-show.vi: Vietnamese equivalent at the same revision.$document$,
-'bkg067-2026-10-09-r1','en');
+1. The check-in deadline, price and other deadlines are fixed when the booking is created.
+2. Later changes to system settings do not extend or shorten existing bookings.$document$,
+'legal-2026-11-28-r1','en');
 
 -- Source: docs/ChargeOps/Knowledge/Published/station-failure-and-responsibility-en-version.md
 INSERT INTO chargeops_legal_seed VALUES (
 'station-incident-and-support-policy-en',
 'OPERATIONAL_REGULATION',
 'ALL',
-'Station failure and responsibility',
-'ChargeOps Booking v4.9',
-'Booking v4.9 rules; Simulator, snapshots and API-authorized actions.',
-$document$# Station failure and Owner, Staff, Admin responsibility
+'Station Incidents and Who Handles Them',
+'ChargeOps · Support',
+'Who does what when a station fails, when a ticket can be escalated, and when the driver gets a 100% refund.',
+$document$# Station Incidents and Who Handles Them
 
-Content revision: **bkg067-2026-10-09-r1**. ChargeOps Booking v4.9 with Simulator finance. This explains general rules; authorized APIs provide permissions and state for a particular case.
+This document applies to drivers, station staff, station owners and ChargeOps administrators. It explains who does what when a station fails, and when the driver is refunded.
 
-## SF-01 — Evidence and operational safety
+## Summary: who does what
 
-Tickets, Incidents and findings record information/technical conclusions for incident handling. They do not independently establish refund obligations or prove payment. For an active session, safely resolve it through Incident/resolve-session before a financial decision on a terminal booking. A booking without check-in uses the appropriate cancellation command; chatbot content does not change its state.
+- **Driver**: sends a support ticket for the affected booking.
+- **Station staff**: check and record the technical condition.
+- **Station owner**: decides whether it is a station failure.
+- **ChargeOps administrator**: only reviews escalated tickets, and may decide the driver is refunded even if the owner disagrees.
+- **Outcome**: a confirmed station failure gives the driver a 100% refund of the package price.
 
-## SF-02 — Staff permissions
+## 1. Reporting an incident
 
-Staff with an ACTIVE assignment to the correct station may handle operations and record findings within the permitted ticket scope/round. Staff cannot decide financial responsibility, grant refunds or retry Simulator refunds. A STATION_FAILURE finding is evidence, rather than a refund decision.
+1. The driver sends a support ticket in the "Charging Issue" category, linked to the booking, describing what happened.
+2. If the equipment looks unsafe (heat, smoke, sparks), stop charging, step away and tell someone at the station first. Refunds are handled afterwards through the support ticket.
+3. For a booking that has not been checked in, the driver should not use change-of-mind cancellation instead of reporting, because that only refunds within the cancellation deadline.
 
-## SF-03 — Owner permissions and escalation
+## 2. Station staff
 
-The Owner within the station/booking-snapshot scope may accept station-failure responsibility when API conditions allow it. The Owner may proactively accept responsibility while a case is escalated, without waiting for Admin adjudication. Station technical findings may be locked during escalation; this does not remove the separate responsibility command.
+1. Staff assigned to the station check the equipment and record a technical finding on the ticket.
+2. A technical finding is information only. Staff do not decide responsibility, grant refunds or retry refunds.
 
-Do not infer financial permissions from current station ownership or handler status: the backend checks scope, snapshots and state. The Owner may retry only when the system allows it; accepting responsibility does not guarantee every attempt succeeds.
+## 3. Station owner
 
-## SF-04 — Admin permissions
+1. The owner reviews tickets on the "Support" page and decides whether to accept a station failure.
+2. The owner should reply within 24 hours of the driver's last message.
+3. The owner can still accept a station failure after the ticket has been escalated. While an administrator is reviewing the ticket, the station may be temporarily unable to add new technical findings.
 
-Admin reviews financial policy in the **exact active escalated case**. An additional Admin finding remains evidence; a financial grant is a separate command with authorization and version checks. A substantiated grant establishes a full-package refund obligation even if the Owner disagrees; insufficient evidence does not create a new refund or cancel an existing obligation.
+## 4. Escalating to an administrator
 
-The demo has no platform-wide Admin refund queue, Manual Record of transfers or Owner payouts. Handler routing, RETURN_TO_STATION and CLOSE_SUPPORT_CASE are separate support actions; they do not replace a financial decision or refund outcome.
+The driver can ask a ChargeOps administrator to review the ticket when:
 
-## SF-05 — Refund scope and execution state
+- the station has not replied 24 hours after the driver's last message; or
+- the station concluded it was not an equipment fault and the driver disagrees.
 
-Valid station-failure responsibility satisfying refund-core payment/receipt requirements qualifies for **100% of the package price**, including mid-session or after a no-show. Do not refund only remaining time or duplicate amounts already refunded. Excess/UNAPPLIED receipts are reconciled separately, without automatically belonging to the package-refund obligation.
+The administrator can return the ticket to the station, close it with a reason, or decide the driver is entitled to a refund. If the administrator finds there is not enough evidence, no new refund is created, and any refund that already exists stays in place. Administrators only make money decisions inside the specific escalated ticket; there is no platform-wide refund approval queue.
 
-A PENDING obligation does not prove success; a FAILED attempt leaves the obligation PENDING. Track the Simulator outcome and retry only when guards permit. Closing a ticket is not SUCCEEDED; the Simulator does not prove a real bank transaction.
+## 5. Refunds for a confirmed station failure
 
-## Sources and navigation
-
-- 34-owner-simulator-finance-policy-and-root-refactor.vi: actors and finance scope.
-- 37-bkg-056-station-failure-cancellation-and-refund-alignment.vi: station-failure responsibility.
-- 41-bkg-057-admin-refund-policy-backend-checkpoint.vi: review in the exact case.
-- 53-bkg-075-dispatch-and-owner-retry-verification.vi: retry and unresolved attempts.
-- station-failure-and-responsibility.vi: Vietnamese equivalent at the same revision.$document$,
-'bkg067-2026-10-09-r1','en');
+1. The driver gets a 100% refund of the package price, even if the failure happened mid-session or after the booking was marked as a no-show.
+2. There is no refund for the remaining time only, and each booking is refunded at most once.
+3. The booking must have a valid payment. Excess, late or mismatched payments are reconciled separately.
+4. Confirming a station failure and moving the money are two separate steps. The refund status is tracked separately (see "Refunds and the Station Owner Ledger").
+5. A closed ticket does not mean the refund has been paid.$document$,
+'legal-2026-11-28-r1','en');
 
 -- Source: docs/ChargeOps/Knowledge/Published/refund-attempts-and-owner-ledger.vi.md
 INSERT INTO chargeops_legal_seed VALUES (
 'refund-attempts-and-owner-ledger-policy',
 'OPERATIONAL_REGULATION',
-'ALL',
-'Nghĩa vụ hoàn, thử lại và sổ Owner',
-'ChargeOps Booking v4.9',
-'Quy tắc Booking v4.9; Simulator, snapshot và quyền thao tác theo API.',
-$document$# Nghĩa vụ hoàn, thử lại và sổ đối soát Owner
+'OWNER',
+'Hoàn tiền và sổ đối soát của chủ trạm',
+'ChargeOps · Tài chính',
+'Trạng thái của khoản hoàn, khi nào được bấm thử lại và cách đọc các con số ở trang Tài chính & Hoàn tiền.',
+$document$# Hoàn tiền và sổ đối soát của chủ trạm
 
-Phiên bản nội dung: **bkg067-2026-10-09-r1**. ChargeOps Booking v4.9. Thu tiền và hoàn trong demo dùng Simulator; không có payout, ví rút tiền hoặc xác nhận ngân hàng thật.
+> **Bản demo đồ án tốt nghiệp.** Thu và hoàn tiền chạy trên môi trường thử nghiệm. Kết quả "thành công" không chứng minh tiền thật đã được chuyển. Không có ví và không có chi trả doanh thu cho chủ trạm.
 
-## RL-01 — Nghĩa vụ khác lần thực thi
+Văn bản này giải thích các trạng thái của một khoản hoàn, khi nào chủ trạm được bấm thử lại, và cách đọc các con số ở trang "Tài chính & Hoàn tiền".
 
-Refund là nghĩa vụ hoàn đủ giá gói theo policy/decision hợp lệ, có trạng thái PENDING hoặc SUCCEEDED. RefundAttempt là một lần thực thi với trạng thái STARTED, SUCCEEDED hoặc FAILED, giữ audit và idempotency. FAILED không xóa nghĩa vụ PENDING. Hủy booking, nhận trách nhiệm, grant hoặc đóng ticket thành công chưa chứng minh hoàn SUCCEEDED.
+## Tóm tắt nhanh
 
-## RL-02 — Lần đầu và thử lại
+- Một khoản hoàn có hai lớp: **nghĩa vụ hoàn** (phải hoàn bao nhiêu) và **các lần thử hoàn** (mỗi lần hệ thống thực hiện).
+- Một lần thử thất bại không xóa nghĩa vụ. Khoản đó vẫn ở trạng thái "Đang chờ xử lý".
+- Chủ trạm bấm "Thử lại" khi hệ thống cho phép. Không có thử lại tự động.
+- Thu ròng ghi nhận bằng tổng thu ghi nhận trừ đã hoàn trả. Đây không phải tiền rút được.
 
-Refund core có thể phát attempt đầu sau commit theo policy đã duyệt. Khi lần trước FAILED đã xác định kết quả, Owner đúng scope có thể retry nếu guard hiện hành cho phép. Không hứa retry tự động. Staff không retry; Admin không dùng queue hoàn toàn nền tảng hoặc Manual Record để ghi tiền đã chuyển.
+## 1. Khi nào phát sinh nghĩa vụ hoàn
 
-Nếu attempt trước còn STARTED hoặc chưa rõ kết quả, không phát attempt mới để tránh hoàn trùng. Đọc trạng thái/khả năng thao tác từ API có quyền, theo hướng dẫn vận hành để đối soát kết quả cũ. Không đổi trạng thái bằng tay hoặc dùng idempotency key mới để vượt guard.
+1. Tài xế hủy do đổi ý trước hạn được hoàn 100%.
+2. Lỗi trạm được chủ trạm nhận, hoặc được Quản trị viên ChargeOps xác định trong phiếu đã chuyển lên.
+3. Nghĩa vụ hoàn chỉ dựa trên khoản thanh toán hợp lệ đã áp vào lượt đặt. Hệ thống có thể báo "chưa sẵn sàng" khi khoản thanh toán chưa đủ căn cứ.
 
-## RL-03 — Điều kiện receipt và chống hoàn trùng
+## 2. Các trạng thái
 
-Nghĩa vụ hoàn gói dựa trên payment/receipt hợp lệ đã áp dụng cho booking; lệnh có thể trả NOT_READY khi căn cứ chưa sẵn sàng. Khoản thiếu/thừa/đến muộn/không khớp ở UNAPPLIED không tự tạo khoản hoàn gói và không tự khôi phục booking. Khoản dư cần đối soát riêng; không cam kết tự trả ngân hàng.
+1. **Nghĩa vụ hoàn** có hai trạng thái: "Đang chờ xử lý" (chưa hoàn xong) hoặc "Hồ sơ hoàn tất" (đã hoàn thành công).
+2. **Mỗi lần thử hoàn** có ba trạng thái: đang thực hiện, thành công hoặc thất bại. Bạn xem trong "Lịch sử lần thử hoàn tiền".
+3. Một lần thử thất bại không làm mất nghĩa vụ. Khoản đó vẫn chờ xử lý.
+4. Hủy lượt đặt, nhận lỗi trạm hay đóng phiếu thành công đều chưa chứng minh khoản hoàn đã hoàn tất.
 
-Lỗi trạm hợp lệ hoàn 100% giá gói kể cả giữa phiên hoặc sau no-show, không hoàn lại phần đã SUCCEEDED. Đồng thời hoặc replay không được tạo khoản hoàn trùng; tuân thủ version/idempotency và điều kiện máy chủ trả về.
+## 3. Thử lại
 
-## RL-04 — Sổ Owner và cách đọc số liệu
+1. Hệ thống tự thực hiện lần hoàn đầu tiên.
+2. Khi lần trước đã thất bại rõ ràng, chủ trạm của đúng trạm có thể bấm "Thử lại".
+3. Khi lần trước đang thực hiện hoặc chưa rõ kết quả, nút thử lại bị khóa để tránh hoàn hai lần.
+4. Nhân viên trạm không thử lại được. Quản trị viên không ghi tay kết quả chuyển tiền.
 
-Sổ đối soát Owner ghi thu tiền gói hợp lệ và hoàn Simulator theo phạm vi tài chính được cấp. Gross là tổng receipt APPLIED khớp giá gói, không gồm khoản UNAPPLIED. Refund đã SUCCEEDED mới giảm net; nghĩa vụ PENDING hiển thị riêng, không coi đã chuyển tiền. Net = gross - refunds SUCCEEDED trong cùng phạm vi/bộ lọc báo cáo.
+## 4. Đọc các con số
 
-Sổ này không là số dư ví, tiền có thể rút hoặc payout. Không cộng lịch sử attempt làm nhiều lần hoàn, không coi FAILED là đã trả. Booking dùng snapshot tài chính/Owner đã chốt; đổi chủ trạm không tự chuyển quyền và số liệu lịch sử sang Owner mới.
+- **Tổng thu ghi nhận**: tiền gói đã thu và khớp với giá gói. Khoản thiếu, dư, đến trễ hoặc không khớp không tính vào đây.
+- **Đã hoàn trả**: chỉ gồm các khoản hoàn đã thành công.
+- **Nghĩa vụ hoàn chờ**: hiển thị riêng và chưa trừ vào thu ròng.
+- **Thu ròng ghi nhận**: tổng thu ghi nhận trừ đã hoàn trả, trong cùng bộ lọc.
+- Sổ này không phải số dư ví và không rút được.
+- Mỗi lượt đặt được ghi cho chủ trạm tại thời điểm đặt. Nếu trạm đổi chủ sau đó, số liệu cũ không chuyển sang chủ mới.
 
-## RL-05 — Giới hạn tư vấn
+## 5. Chống hoàn trùng
 
-FAQ giải thích trạng thái và quy tắc, không xác định số tiền hay quyền retry của đơn cụ thể khi thiếu API có quyền. Luôn kiểm tra obligation, attempt, căn cứ receipt và trạng thái mới nhất trước thao tác. Kết quả Simulator SUCCEEDED chỉ chứng minh hoàn mô phỏng; không báo ngân hàng đã nhận.
-
-## Căn cứ và điều hướng
-
-- 34-owner-simulator-finance-policy-and-root-refactor.vi: ranh giới Simulator.
-- 53-bkg-075-dispatch-and-owner-retry-verification.vi: retry/STARTED.
-- 55-bkg-065-owner-ledger-and-refund-full-flow-verification.vi: gross/refund/net.
-- glossary-and-business-rules-ssot: BR-PAY-07/08/09.
-- refund-attempts-and-owner-ledger-en-version: bản Anh cùng revision.$document$,
-'bkg067-2026-10-09-r1','vi');
+1. Phần đã hoàn thành công không bị hoàn lại lần nữa.
+2. Bấm lặp hoặc gửi lại yêu cầu không tạo khoản hoàn thứ hai.
+3. Khoản tiền dư chưa áp vào lượt đặt được đối soát riêng, không nằm trong nghĩa vụ hoàn giá gói, và không có cam kết tự động trả lại.$document$,
+'legal-2026-11-28-r1','vi');
 
 -- Source: docs/ChargeOps/Knowledge/Published/refund-attempts-and-owner-ledger-en-version.md
 INSERT INTO chargeops_legal_seed VALUES (
 'refund-attempts-and-owner-ledger-policy-en',
 'OPERATIONAL_REGULATION',
-'ALL',
-'Refund attempts and Owner ledger',
-'ChargeOps Booking v4.9',
-'Booking v4.9 rules; Simulator, snapshots and API-authorized actions.',
-$document$# Refund obligations, retries and the Owner reconciliation ledger
+'OWNER',
+'Refunds and the Station Owner Ledger',
+'ChargeOps · Finance',
+'Refund states, when the owner can retry, and how to read the figures on the Finance & Refunds page.',
+$document$# Refunds and the Station Owner Ledger
 
-Content revision: **bkg067-2026-10-09-r1**. ChargeOps Booking v4.9. Demo collections and refunds use the Simulator; there are no payouts, withdrawable wallets or real bank confirmations.
+> **Final-year project demo.** Collections and refunds run in a test environment. A "successful" result does not prove that real money was transferred. There is no wallet and no revenue payout for station owners.
 
-## RL-01 — Obligation versus execution attempt
+This document explains the states of a refund, when the owner can press Retry, and how to read the figures on the "Finance & Refunds" page.
 
-A Refund is an obligation to refund the full package under a valid policy/decision, with state PENDING or SUCCEEDED. A RefundAttempt is one execution with state STARTED, SUCCEEDED or FAILED, retaining audit and idempotency. FAILED does not remove the PENDING obligation. Successful cancellation, responsibility acceptance, a grant or ticket closure does not prove a SUCCEEDED refund.
+## Quick summary
 
-## RL-02 — First attempt and retries
+- A refund has two layers: the **refund obligation** (how much must be refunded) and the **refund attempts** (each time the system tries).
+- A failed attempt does not remove the obligation. The refund stays "Pending".
+- The owner presses "Retry" when the system allows it. There are no automatic retries.
+- Net recorded revenue equals gross recorded revenue minus total refunded. It is not money you can withdraw.
 
-The refund core may dispatch the first attempt after commit under an approved policy. After a previous FAILED attempt has a confirmed outcome, the Owner within scope may retry when current guards allow it. Automatic retries are not promised. Staff cannot retry; Admin does not use a platform-wide refund queue or Manual Record to record transfers.
+## 1. When a refund obligation is created
 
-When the previous attempt is STARTED or its outcome is unknown, do not issue a new attempt that could duplicate a refund. Read state/action availability from an authorized API and follow operational instructions to reconcile the old outcome. Do not manually change state or use a fresh idempotency key to bypass guards.
+1. A driver cancels for a change of mind before the full-refund deadline.
+2. A station failure is accepted by the owner, or decided by a ChargeOps administrator in an escalated ticket.
+3. The obligation is based only on a valid payment applied to the booking. The system may report "not ready" when the payment does not yet support a refund.
 
-## RL-03 — Receipt requirements and duplicate prevention
+## 2. States
 
-Package-refund obligations depend on valid payment/receipts applied to the booking; commands may return NOT_READY when evidence is not ready. Short, excess, late or unmatched UNAPPLIED receipts do not automatically create package refunds or restore bookings. Excess collections require separate reconciliation, without promising automatic bank returns.
+1. A **refund obligation** is either "Pending" (not finished) or "Completed records" (refunded successfully).
+2. Each **refund attempt** is in progress, succeeded or failed. You can see attempts in "Refund Attempt History".
+3. A failed attempt does not remove the obligation. The refund is still pending.
+4. A successful cancellation, an accepted station failure or a closed ticket does not prove the refund is complete.
 
-A valid station failure qualifies for 100% of the package price, including mid-session or after no-show, without refunding an amount already SUCCEEDED. Concurrent requests or replays must not duplicate refunds; follow version/idempotency and server conditions.
+## 3. Retrying
 
-## RL-04 — Owner ledger and interpreting totals
+1. The system makes the first refund attempt automatically.
+2. When the previous attempt has clearly failed, the owner of that station can press "Retry".
+3. While the previous attempt is still in progress or its result is unknown, Retry is locked to avoid refunding twice.
+4. Station staff cannot retry. Administrators do not record money transfers by hand.
 
-The Owner reconciliation ledger records valid package collections and Simulator refunds within the authorized financial scope. Gross is the total of APPLIED receipts matching package prices, excluding UNAPPLIED collections. Only SUCCEEDED refunds reduce net; PENDING obligations are shown separately and must not be treated as transferred money. Net = gross - SUCCEEDED refunds within the same report scope/filters.
+## 4. Reading the figures
 
-This ledger is not a wallet balance, withdrawable money or a payout. Do not count attempt history as multiple refunds or treat FAILED as paid. Bookings use their committed financial/Owner snapshots; station ownership changes do not automatically transfer historical permissions or totals to the new Owner.
+- **Gross recorded revenue**: package payments collected that match the package price. Short, excess, late or mismatched payments are not counted.
+- **Total refunded**: only refunds that succeeded.
+- **Pending obligations**: shown separately and not yet deducted from net.
+- **Net recorded revenue**: gross recorded revenue minus total refunded, within the same filter.
+- The ledger is not a wallet balance and cannot be withdrawn.
+- Each booking is recorded for the owner at the time it was booked. If the station changes owner later, past figures do not move to the new owner.
 
-## RL-05 — Advice boundaries
+## 5. No double refunds
 
-FAQ explains states and rules; it cannot determine a particular booking's amount or retry permission without authorized API data. Check the obligation, attempt, receipt evidence and latest state before acting. Simulator SUCCEEDED proves a simulated refund only; do not report that a bank received it.
-
-## Sources and navigation
-
-- 34-owner-simulator-finance-policy-and-root-refactor.vi: Simulator boundary.
-- 53-bkg-075-dispatch-and-owner-retry-verification.vi: retries/STARTED.
-- 55-bkg-065-owner-ledger-and-refund-full-flow-verification.vi: gross/refund/net.
-- glossary-and-business-rules-ssot: BR-PAY-07/08/09.
-- refund-attempts-and-owner-ledger.vi: Vietnamese equivalent at the same revision.$document$,
-'bkg067-2026-10-09-r1','en');
+1. An amount already refunded successfully is never refunded again.
+2. Pressing twice or resending a request does not create a second refund.
+3. Excess money not applied to a booking is reconciled separately, is not part of the package refund, and is not promised to be returned automatically.$document$,
+'legal-2026-11-28-r1','en');
 
 -- Source: docs/ChargeOps/Knowledge/Published/faq-and-glossary.vi.md
 INSERT INTO chargeops_legal_seed VALUES (
 'booking-faq-and-glossary',
 'OPERATIONAL_REGULATION',
 'ALL',
-'FAQ và thuật ngữ Booking',
-'ChargeOps Booking v4.9',
-'Quy tắc Booking v4.9; Simulator, snapshot và quyền thao tác theo API.',
-$document$# FAQ và thuật ngữ Booking
+'Câu hỏi thường gặp về đặt chỗ',
+'ChargeOps · FAQ',
+'Giải đáp nhanh các thắc mắc hay gặp và giải nghĩa các trạng thái lượt đặt trong ứng dụng.',
+$document$# Câu hỏi thường gặp về đặt chỗ
 
-Phiên bản nội dung: **bkg067-2026-10-09-r1**. ChargeOps Booking v4.9, phạm vi Simulator. Ví dụ dùng cấu hình mặc định; booking cụ thể theo giá/trạng thái/deadline máy chủ. FAQ chỉ giải thích, không thực hiện lệnh hoặc quyết định tiền.
+Giải đáp nhanh các thắc mắc hay gặp, kèm bảng giải nghĩa các trạng thái bạn thấy trong ứng dụng. Quy định đầy đủ nằm trong "Điều khoản dịch vụ" và các quy định về thanh toán, hủy và check-in.
 
-## FG-01 — Hai mốc 10 phút có giống nhau?
+## Câu hỏi thường gặp
 
-Không. Hold mặc định 10 phút từ lúc tạo booking; retry thanh toán không kéo dài hold. Grace mặc định 10 phút từ lần xác nhận payment hợp lệ đầu tiên; deadline là `min(paymentConfirmedAt + graceMinutes, startAt)` và được lưu snapshot. Hủy hoàn 100% do đổi ý cần CONFIRMED, chưa check-in và máy chủ xử lý **trước** deadline. Đúng deadline hoàn 0%. Config mới/webhook lặp không mở grace mới.
+**Hai mốc 10 phút có giống nhau không?** Không. Hạn giữ chỗ tính từ lúc bạn bấm đặt; quá hạn mà chưa thanh toán thì lượt đặt hết hạn. Hạn hoàn đủ khi hủy tính từ lúc thanh toán được xác nhận, và không muộn hơn giờ bắt đầu.
 
-## FG-02 — Tôi đến trễ hoặc kết thúc sớm có được hoàn phần chưa dùng?
+**Đến muộn hoặc rút sạc sớm có được hoàn phần chưa dùng không?** Không. Giờ kết thúc giữ nguyên, và giá gói không giảm theo thời gian chưa dùng.
 
-Không tự động. Cửa sổ check-in là `[startAt, checkInDeadline)`, mặc định cutoff `endAt - 15 phút`. Phiên 14:00–15:00 đóng check-in đúng 14:45. No-show thông thường hoàn 0%; đến muộn không lùi giờ kết thúc, kết thúc sớm không tạo hoàn theo phút. Lỗi trạm đủ căn cứ và điều kiện receipt/payment áp dụng riêng: hoàn 100% giá gói kể cả giữa phiên/sau no-show, không hoàn trùng.
+**Tôi có thể check-in đến khi nào?** Đến trước giờ kết thúc trừ 15 phút. Phiên 14:00–15:00 thì phải check-in trước 14:45.
 
-## FG-03 — Staff đã ghi lỗi trạm, hoặc ticket đã đóng, tiền đã hoàn chưa?
+**Trạm hỏng thì làm gì?** Gửi phiếu hỗ trợ loại "Sự cố sạc pin" cho lượt đặt đó, đừng bấm hủy do đổi ý. Nếu lỗi trạm được xác nhận, bạn được hoàn 100% giá gói.
 
-Chưa thể kết luận. Finding là chứng cứ kỹ thuật; Owner nhận trách nhiệm đúng scope hoặc Admin grant đúng case escalated là quyết định tài chính riêng. Staff không quyết định/retry hoàn. Owner vẫn có thể nhận trách nhiệm khi case escalated. Nghĩa vụ PENDING chưa là SUCCEEDED; attempt FAILED để nghĩa vụ PENDING, STARTED/chưa rõ kết quả phải đối soát trước attempt mới. Đóng ticket không chứng minh quyền hoặc kết quả hoàn.
+**Trạm không trả lời phiếu của tôi?** Sau 24 giờ kể từ tin nhắn gần nhất của bạn, bạn có thể yêu cầu Quản trị viên ChargeOps xem xét. Bạn cũng làm được điều này khi không đồng ý với kết luận "không phải lỗi thiết bị" của trạm.
 
-## FG-04 — Vì sao phải xác nhận lại hủy? Trang payment thành công có đủ không?
+**Nhân viên đã ghi "Lỗi phía trạm", hoặc phiếu đã đóng, tôi được hoàn chưa?** Chưa chắc. Kết luận của nhân viên chỉ là thông tin kỹ thuật; chủ trạm hoặc Quản trị viên mới là người quyết định. Hãy xem trạng thái khoản hoàn trong chi tiết lượt đặt.
 
-Máy chủ có thể xử lý sau deadline nên số tiền hoàn khác preview. `409 BKG_CANCELLATION_CHANGED` nghĩa là booking **chưa bị hủy**; đọc preview mới và đồng ý lại nếu tiếp tục. Không tự replay consent cũ. Trang payment thành công chỉ là hiển thị; cần booking/payment được máy chủ xác nhận. Receipt đến muộn, thiếu/thừa/không khớp ở UNAPPLIED không tự khôi phục booking hoặc tạo hoàn gói; đối soát riêng, không hứa tự trả ngân hàng.
+**Vì sao ứng dụng bắt tôi xác nhận lại khi hủy?** Vì số tiền được hoàn đã thay đổi trong lúc bạn bấm, thường là do vừa qua hạn hoàn đủ. Lượt đặt chưa bị hủy cho đến khi bạn xác nhận lại.
 
-## FG-05 — Từ điển Việt–Anh
+**Trang thanh toán báo thành công rồi, sao lượt đặt vẫn "Chờ xác nhận"?** Lượt đặt chỉ được xác nhận khi máy chủ nhận được khoản thanh toán hợp lệ. Hãy chờ vài giây rồi tải lại; nếu quá hạn giữ chỗ, khoản tiền sẽ được đối soát riêng.
 
-| Thuật ngữ | English/API | Nghĩa dùng trong ChargeOps |
-|---|---|---|
-| Giá gói | Package price | Giá thời gian đã chốt; không đặt cọc, không hóa đơn điện năng thực đo |
-| Giữ chỗ | Hold | Cửa sổ trả tiền từ lúc tạo booking |
-| Ân hạn hủy | Cancellation grace | Cửa sổ hoàn do đổi ý từ lần xác nhận payment đầu, cắt tại startAt |
-| Hạn hoàn do đổi ý | freeCancellationDeadline | Deadline snapshot; đúng hạn không đủ điều kiện |
-| Hạn check-in | checkInDeadline | Cutoff loại trừ; mặc định endAt trừ 15 phút |
-| Kết luận kỹ thuật | Finding | Chứng cứ; không là financial decision |
-| Nhận trách nhiệm / cấp hoàn | Responsibility acceptance / financial grant | Quyết định đúng actor/scope; không chứng minh attempt thành công |
-| Nghĩa vụ hoàn | Refund obligation | PENDING hoặc SUCCEEDED |
-| Lần thực thi hoàn | RefundAttempt | STARTED, SUCCEEDED hoặc FAILED |
-| Khoản chưa áp dụng | UNAPPLIED receipt | Thu tiền chưa áp dụng vào gói; đối soát riêng |
-| Sổ đối soát chủ trạm | Owner reconciliation ledger | Gross, hoàn SUCCEEDED và net; PENDING riêng; không là ví/payout |
-| Mô phỏng tài chính | Simulator | Không chứng minh chuyển ngân hàng thật |
-| Revision nội dung | Content revision | Phiên bản biên tập, không dùng làm acceptedPolicyVersion |
-| Phiên bản policy | policyVersion | Cấu hình hiện hành từ API; đơn cũ giữ snapshot |
+**Tôi có bị trừ tiền thật không?** Không. Bản demo dùng môi trường thanh toán thử nghiệm.
 
-## FG-06 — Giới hạn trợ lý
+## Giải nghĩa trạng thái lượt đặt
 
-Thiếu nguồn, nguồn khác revision hoặc mâu thuẫn phải nêu chưa đủ căn cứ. Trả lời theo locale người hỏi và dẫn đúng rule; không trộn bản dịch cũ. Không tự tính quyền/số tiền đơn cụ thể, gọi refund/hủy/retry hoặc hứa tiền ngân hàng đã về. Số liệu cá nhân cần API có quyền, không suy từ FAQ. Demo không có payout, ví/rút tiền, Admin queue hoàn toàn nền tảng, Manual Record, phí booking hoặc hoa hồng; license B2B là khoản riêng.
+- **Chờ xác nhận**: lượt đặt đã tạo, đang chờ thanh toán trong 10 phút giữ chỗ.
+- **Đã xác nhận**: đã thanh toán thành công, cổng được giữ cho bạn.
+- **Đã check-in**: bạn đã check-in tại cổng.
+- **Đang sạc**: phiên sạc đang chạy.
+- **Hoàn thành**: phiên đã kết thúc.
+- **Đã hủy**: lượt đặt bị hủy, do bạn hủy hoặc do vắng mặt. Lý do hủy hiện trong chi tiết lượt đặt.
+- **Hết hạn giữ chỗ**: quá 10 phút mà thanh toán chưa được xác nhận.
 
-## Căn cứ và điều hướng
+## Thuật ngữ khác
 
-- booking-and-payment.vi · cancellation-and-refunds.vi.
-- check-in-and-no-show.vi · station-failure-and-responsibility.vi.
-- refund-attempts-and-owner-ledger.vi · glossary-and-business-rules-ssot.
-- faq-and-glossary-en-version: bản Anh cùng revision.$document$,
-'bkg067-2026-10-09-r1','vi');
+- **Giá gói**: số tiền trả trước cho một khoảng thời gian dùng cổng sạc.
+- **Hạn hoàn đủ**: mốc cuối cùng để hủy do đổi ý mà vẫn được hoàn 100%.
+- **Hạn check-in**: mốc cuối để check-in, mặc định là giờ kết thúc trừ 15 phút.
+- **Vắng mặt**: không check-in trước hạn check-in.
+- **Lỗi trạm**: sự cố do trạm hoặc thiết bị, được chủ trạm nhận hoặc Quản trị viên xác định.
+- **Nghĩa vụ hoàn**: khoản tiền phải hoàn cho bạn; trạng thái của nó là "đang chờ xử lý" hoặc "hoàn tất".
+- **Sổ đối soát**: bảng ghi tiền thu và tiền hoàn của chủ trạm; không phải ví và không rút được.$document$,
+'legal-2026-11-28-r1','vi');
 
 -- Source: docs/ChargeOps/Knowledge/Published/faq-and-glossary-en-version.md
 INSERT INTO chargeops_legal_seed VALUES (
 'booking-faq-and-glossary-en',
 'OPERATIONAL_REGULATION',
 'ALL',
-'Booking FAQ and glossary',
-'ChargeOps Booking v4.9',
-'Booking v4.9 rules; Simulator, snapshots and API-authorized actions.',
-$document$# Booking FAQ and glossary
+'Booking FAQ',
+'ChargeOps · FAQ',
+'Quick answers to common questions and a guide to the booking statuses in the app.',
+$document$# Booking FAQ
 
-Content revision: **bkg067-2026-10-09-r1**. ChargeOps Booking v4.9, Simulator scope. Examples use default configuration; each booking follows server prices/states/deadlines. FAQ explains rules without executing commands or deciding money.
+Quick answers to common questions, plus a guide to the statuses you see in the app. The full rules are in the "Terms of Service" and the payment, cancellation and check-in policies.
 
-## FG-01 — Are the two 10-minute windows the same?
+## Frequently asked questions
 
-No. The default hold is 10 minutes from booking creation; payment retries do not extend it. Default grace is 10 minutes from the first valid payment confirmation; its deadline is `min(paymentConfirmedAt + graceMinutes, startAt)` and is snapshotted. A 100% change-of-mind refund requires CONFIRMED, no check-in and server processing **before** the deadline. Exactly at the deadline, the refund is 0%. New configuration/replayed webhooks do not open new grace.
+**Are the two 10-minute deadlines the same?** No. The payment hold starts when you tap Book; if you have not paid when it runs out, the booking expires. The full-refund deadline for cancelling starts when your payment is confirmed, and is never later than the start time.
 
-## FG-02 — Do late arrival or early ending refund unused time?
+**If I arrive late or unplug early, am I refunded for the unused time?** No. The end time stays the same and the package price does not drop for unused time.
 
-Not automatically. The check-in window is `[startAt, checkInDeadline)`, with default cutoff `endAt - 15 minutes`. A 14:00–15:00 session closes check-in exactly at 14:45. Ordinary no-shows receive 0%; late arrival does not move the end time, and ending early does not create a per-minute refund. A substantiated station failure meeting receipt/payment requirements is separate: 100% of the package price, including mid-session/after no-show, without duplicate refunds.
+**Until when can I check in?** Until before the end time minus 15 minutes. For a 14:00–15:00 session, check in before 14:45.
 
-## FG-03 — Staff recorded station failure, or the ticket closed. Is the refund paid?
+**What should I do if the station is broken?** Send a support ticket in the "Charging Issue" category for that booking instead of cancelling for a change of mind. If a station failure is confirmed, you get a 100% refund of the package price.
 
-That cannot be concluded. A finding is technical evidence; Owner responsibility acceptance within scope or an Admin grant in the exact escalated case is a separate financial decision. Staff cannot decide/retry refunds. The Owner may still accept responsibility during escalation. A PENDING obligation is not SUCCEEDED; a FAILED attempt leaves it PENDING, while STARTED/unknown outcomes require reconciliation before another attempt. Ticket closure does not prove entitlement or execution success.
+**The station is not replying to my ticket.** 24 hours after your last message, you can ask a ChargeOps administrator to review it. You can also do this if you disagree with the station's "not an equipment fault" conclusion.
 
-## FG-04 — Why reconfirm cancellation? Is the payment success page sufficient?
+**Staff recorded "Station failure", or my ticket is closed. Have I been refunded?** Not necessarily. A staff finding is only technical information; the station owner or an administrator makes the decision. Check the refund status in the booking details.
 
-The server may process after the deadline, changing the refund amount from the preview. `409 BKG_CANCELLATION_CHANGED` means the booking **has not been cancelled**; read the new preview and consent again if continuing. Do not replay old consent automatically. A payment success page is only a display; server-confirmed booking/payment state is required. Late, short, excess or unmatched UNAPPLIED receipts do not automatically restore bookings or create package refunds; reconcile separately without promising automatic bank returns.
+**Why does the app ask me to confirm my cancellation again?** Because the refund amount changed while you were tapping, usually because the full-refund deadline just passed. The booking is not cancelled until you confirm again.
 
-## FG-05 — Vietnamese–English glossary
+**The payment page said success, so why is my booking still "Pending"?** A booking is only confirmed when the server receives a valid payment. Wait a few seconds and refresh; if the hold has already expired, the payment is reconciled separately.
 
-| Vietnamese term | English/API | Meaning in ChargeOps |
-|---|---|---|
-| Giá gói | Package price | Committed time-package price; no deposit or metered-energy bill |
-| Giữ chỗ | Hold | Payment window starting at booking creation |
-| Ân hạn hủy | Cancellation grace | Change-of-mind refund window from first payment confirmation, capped at startAt |
-| Hạn hoàn do đổi ý | freeCancellationDeadline | Snapshotted deadline; exactly at it is ineligible |
-| Hạn check-in | checkInDeadline | Exclusive cutoff; default endAt minus 15 minutes |
-| Kết luận kỹ thuật | Finding | Evidence, rather than a financial decision |
-| Nhận trách nhiệm / cấp hoàn | Responsibility acceptance / financial grant | Decision by the proper actor/scope; does not prove a successful attempt |
-| Nghĩa vụ hoàn | Refund obligation | PENDING or SUCCEEDED |
-| Lần thực thi hoàn | RefundAttempt | STARTED, SUCCEEDED or FAILED |
-| Khoản chưa áp dụng | UNAPPLIED receipt | Collection not applied to the package; reconcile separately |
-| Sổ đối soát chủ trạm | Owner reconciliation ledger | Gross, SUCCEEDED refunds and net; PENDING separately; no wallet/payout |
-| Mô phỏng tài chính | Simulator | Does not prove real bank transfers |
-| Revision nội dung | Content revision | Editorial version, not acceptedPolicyVersion |
-| Phiên bản policy | policyVersion | Current API configuration; old bookings retain snapshots |
+**Will I be charged real money?** No. The demo uses a test payment environment.
 
-## FG-06 — Assistant boundaries
+## Booking statuses
 
-For missing sources, different revisions or conflicting sources, state that evidence is insufficient. Answer in the questioner's locale with the correct rule citation; do not mix outdated translations. Do not calculate a specific booking's entitlement/amount, call refund/cancel/retry or promise bank arrival. Personal data requires an authorized API, rather than inference from FAQ. The demo has no payouts, withdrawable wallets, platform-wide Admin refund queue, Manual Record, booking fees or commissions; B2B license fees are separate.
+- **Pending**: the booking is created and waiting for payment within the 10-minute hold.
+- **Confirmed**: payment succeeded and the connector is held for you.
+- **Checked in**: you have checked in at the connector.
+- **Charging**: the charging session is running.
+- **Completed**: the session has ended.
+- **Cancelled**: the booking was cancelled, either by you or as a no-show. The reason is shown in the booking details.
+- **Hold expired**: payment was not confirmed within 10 minutes.
 
-## Sources and navigation
+## Other terms
 
-- booking-and-payment-en-version · cancellation-and-refunds-en-version.
-- check-in-and-no-show-en-version · station-failure-and-responsibility-en-version.
-- refund-attempts-and-owner-ledger-en-version · glossary-and-business-rules-ssot.
-- faq-and-glossary.vi: Vietnamese equivalent at the same revision.$document$,
-'bkg067-2026-10-09-r1','en');
+- **Package price**: the amount prepaid for a period of connector use.
+- **Full-refund deadline**: the last moment to cancel for a change of mind and still get 100% back.
+- **Check-in deadline**: the last moment to check in, by default the end time minus 15 minutes.
+- **No-show**: not checking in before the check-in deadline.
+- **Station failure**: a problem caused by the station or its equipment, accepted by the owner or decided by an administrator.
+- **Refund obligation**: an amount that must be refunded to you; its status is pending or completed.
+- **Reconciliation ledger**: the record of a station owner's collections and refunds; it is not a wallet and cannot be withdrawn.$document$,
+'legal-2026-11-28-r1','en');
 
 WITH applied AS (
     INSERT INTO legal_documents AS current_doc
