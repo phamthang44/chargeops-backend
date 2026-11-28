@@ -1,3 +1,7 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
 /scripts/security/*.sh text eol=lf
+# Legal copy is stored verbatim in the database (and md5-checked), so keep LF on every checkout.
+/src/main/resources/db/migration/*.sql text eol=lf
+/scripts/sql/*.sql text eol=lf
+/legal-copy/** text eol=lf
