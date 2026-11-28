@@ -1,0 +1,417 @@
+{
+  "version": "legal-2026-11-28-r2",
+  "migration": "V74__publish_legal_copy_privacy_third_parties.sql",
+  "baselineLabel": "legal-2026-11-28-r1 as published by V73",
+  "baselineSource": "legal-copy/published-legal-copy.json at legal-2026-11-28-r1.",
+  "notes": [
+    "legal-2026-11-28-r2 changes only the privacy policy (vi + en): it now lists Vercel, Google Fonts,",
+    "Dify for the station owners' AI assistant, and external AI apps an owner connects through MCP.",
+    "The other documents only move to the new revision label so the set keeps one version."
+  ],
+  "previouslyRetired": [
+    "owner-payout-and-adjustment-policy"
+  ],
+  "documents": [
+    {
+      "slug": "terms-of-service",
+      "file": "vi/terms-of-service.md",
+      "baseline": {
+        "docType": "TERMS_OF_SERVICE",
+        "targetAudience": "ALL",
+        "title": "Điều khoản dịch vụ",
+        "eyebrow": "ChargeOps · Tài xế",
+        "summary": "Quy định khi tài xế dùng ChargeOps: đặt chỗ, thanh toán, hủy và hoàn tiền, check-in bằng mã QR và báo sự cố.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "vi",
+        "contentMd5": "74ae3c542d450356331fef2bfbd27ca8"
+      },
+      "desired": {
+        "title": "Điều khoản dịch vụ",
+        "eyebrow": "ChargeOps · Tài xế",
+        "summary": "Quy định khi tài xế dùng ChargeOps: đặt chỗ, thanh toán, hủy và hoàn tiền, check-in bằng mã QR và báo sự cố.",
+        "targetAudience": "ALL"
+      }
+    },
+    {
+      "slug": "terms-of-service-en",
+      "file": "en/terms-of-service-en.md",
+      "baseline": {
+        "docType": "TERMS_OF_SERVICE",
+        "targetAudience": "ALL",
+        "title": "Terms of Service",
+        "eyebrow": "ChargeOps · Drivers",
+        "summary": "Rules for drivers using ChargeOps: booking, payment, cancellation and refunds, QR check-in and reporting incidents.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "en",
+        "contentMd5": "bbdf9636ed36d7663e29d2d0a5841785"
+      },
+      "desired": {
+        "title": "Terms of Service",
+        "eyebrow": "ChargeOps · Drivers",
+        "summary": "Rules for drivers using ChargeOps: booking, payment, cancellation and refunds, QR check-in and reporting incidents.",
+        "targetAudience": "ALL"
+      }
+    },
+    {
+      "slug": "privacy-policy",
+      "file": "vi/privacy-policy.md",
+      "baseline": {
+        "docType": "PRIVACY_POLICY",
+        "targetAudience": "ALL",
+        "title": "Chính sách bảo mật dữ liệu",
+        "eyebrow": "ChargeOps · Dữ liệu cá nhân",
+        "summary": "ChargeOps thu dữ liệu gì, dùng để làm gì, ai được xem, chia sẻ với dịch vụ nào và bạn có quyền gì.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "vi",
+        "contentMd5": "5a3d648baa8d7c1df91c46ea1084a435"
+      },
+      "desired": {
+        "title": "Chính sách bảo mật dữ liệu",
+        "eyebrow": "ChargeOps · Dữ liệu cá nhân",
+        "summary": "ChargeOps thu dữ liệu gì, dùng để làm gì, ai được xem, chia sẻ với dịch vụ nào và bạn có quyền gì.",
+        "targetAudience": "ALL"
+      }
+    },
+    {
+      "slug": "privacy-policy-en",
+      "file": "en/privacy-policy-en.md",
+      "baseline": {
+        "docType": "PRIVACY_POLICY",
+        "targetAudience": "ALL",
+        "title": "Data Privacy Policy",
+        "eyebrow": "ChargeOps · Personal data",
+        "summary": "What data ChargeOps collects, why, who can see it, which services receive it and what rights you have.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "en",
+        "contentMd5": "031587b07c42426fc34e7657285df5cc"
+      },
+      "desired": {
+        "title": "Data Privacy Policy",
+        "eyebrow": "ChargeOps · Personal data",
+        "summary": "What data ChargeOps collects, why, who can see it, which services receive it and what rights you have.",
+        "targetAudience": "ALL"
+      }
+    },
+    {
+      "slug": "station-owner-license-agreement",
+      "file": "vi/station-owner-license-agreement.md",
+      "baseline": {
+        "docType": "LICENSE_AGREEMENT",
+        "targetAudience": "OWNER",
+        "title": "Thỏa thuận cấp phép & vận hành trạm sạc",
+        "eyebrow": "ChargeOps · Chủ trạm",
+        "summary": "Điều kiện để trạm nhận đặt chỗ, phí license, trách nhiệm khi trạm gặp sự cố và cách đọc sổ đối soát.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "vi",
+        "contentMd5": "7caee587e122c9e60ae70c375fb3e729"
+      },
+      "desired": {
+        "title": "Thỏa thuận cấp phép & vận hành trạm sạc",
+        "eyebrow": "ChargeOps · Chủ trạm",
+        "summary": "Điều kiện để trạm nhận đặt chỗ, phí license, trách nhiệm khi trạm gặp sự cố và cách đọc sổ đối soát.",
+        "targetAudience": "OWNER"
+      }
+    },
+    {
+      "slug": "station-owner-license-agreement-en",
+      "file": "en/station-owner-license-agreement-en.md",
+      "baseline": {
+        "docType": "LICENSE_AGREEMENT",
+        "targetAudience": "OWNER",
+        "title": "Station Owner License and Operation Agreement",
+        "eyebrow": "ChargeOps · Station owners",
+        "summary": "When a station accepts bookings, license fees, responsibilities when a station fails, and how to read the ledger.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "en",
+        "contentMd5": "4fd23e6a1100db4be4ff3d320bfe43cf"
+      },
+      "desired": {
+        "title": "Station Owner License and Operation Agreement",
+        "eyebrow": "ChargeOps · Station owners",
+        "summary": "When a station accepts bookings, license fees, responsibilities when a station fails, and how to read the ledger.",
+        "targetAudience": "OWNER"
+      }
+    },
+    {
+      "slug": "station-staff-access-policy",
+      "file": "vi/station-staff-access-policy.md",
+      "baseline": {
+        "docType": "OPERATIONAL_REGULATION",
+        "targetAudience": "OWNER",
+        "title": "Quy định nhân viên trạm: quyền và giới hạn",
+        "eyebrow": "ChargeOps · Nhân viên trạm",
+        "summary": "Nhân viên trạm được làm gì, không được làm gì và quyền thay đổi ra sao khi phân công kết thúc.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "vi",
+        "contentMd5": "07923e92ff7d55ffd66bff3d55dfb350"
+      },
+      "desired": {
+        "title": "Quy định nhân viên trạm: quyền và giới hạn",
+        "eyebrow": "ChargeOps · Nhân viên trạm",
+        "summary": "Nhân viên trạm được làm gì, không được làm gì và quyền thay đổi ra sao khi phân công kết thúc.",
+        "targetAudience": "OWNER"
+      }
+    },
+    {
+      "slug": "station-staff-access-policy-en",
+      "file": "en/station-staff-access-policy-en.md",
+      "baseline": {
+        "docType": "OPERATIONAL_REGULATION",
+        "targetAudience": "OWNER",
+        "title": "Station Staff: Permissions and Limits",
+        "eyebrow": "ChargeOps · Station staff",
+        "summary": "What station staff can and cannot do, and how access changes when an assignment ends.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "en",
+        "contentMd5": "1837bc80b243895497b1f0710a9b42fb"
+      },
+      "desired": {
+        "title": "Station Staff: Permissions and Limits",
+        "eyebrow": "ChargeOps · Station staff",
+        "summary": "What station staff can and cannot do, and how access changes when an assignment ends.",
+        "targetAudience": "OWNER"
+      }
+    },
+    {
+      "slug": "station-incident-and-support-policy",
+      "file": "vi/station-incident-and-support-policy.md",
+      "baseline": {
+        "docType": "OPERATIONAL_REGULATION",
+        "targetAudience": "ALL",
+        "title": "Sự cố trạm và trách nhiệm xử lý",
+        "eyebrow": "ChargeOps · Hỗ trợ",
+        "summary": "Ai làm gì khi trạm gặp sự cố, khi nào được chuyển lên Quản trị viên và khi nào tài xế được hoàn 100%.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "vi",
+        "contentMd5": "0eaa0baa03ca7ecda8209d4269af77c2"
+      },
+      "desired": {
+        "title": "Sự cố trạm và trách nhiệm xử lý",
+        "eyebrow": "ChargeOps · Hỗ trợ",
+        "summary": "Ai làm gì khi trạm gặp sự cố, khi nào được chuyển lên Quản trị viên và khi nào tài xế được hoàn 100%.",
+        "targetAudience": "ALL"
+      }
+    },
+    {
+      "slug": "station-incident-and-support-policy-en",
+      "file": "en/station-incident-and-support-policy-en.md",
+      "baseline": {
+        "docType": "OPERATIONAL_REGULATION",
+        "targetAudience": "ALL",
+        "title": "Station Incidents and Who Handles Them",
+        "eyebrow": "ChargeOps · Support",
+        "summary": "Who does what when a station fails, when a ticket can be escalated, and when the driver gets a 100% refund.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "en",
+        "contentMd5": "50ac07ca45d4ee5532cf82cc3878046c"
+      },
+      "desired": {
+        "title": "Station Incidents and Who Handles Them",
+        "eyebrow": "ChargeOps · Support",
+        "summary": "Who does what when a station fails, when a ticket can be escalated, and when the driver gets a 100% refund.",
+        "targetAudience": "ALL"
+      }
+    },
+    {
+      "slug": "refund-attempts-and-owner-ledger-policy",
+      "file": "vi/refund-attempts-and-owner-ledger-policy.md",
+      "baseline": {
+        "docType": "OPERATIONAL_REGULATION",
+        "targetAudience": "OWNER",
+        "title": "Hoàn tiền và sổ đối soát của chủ trạm",
+        "eyebrow": "ChargeOps · Tài chính",
+        "summary": "Trạng thái của khoản hoàn, khi nào được bấm thử lại và cách đọc các con số ở trang Tài chính & Hoàn tiền.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "vi",
+        "contentMd5": "088b97d4dcb168a6a8401b8a87eb7781"
+      },
+      "desired": {
+        "title": "Hoàn tiền và sổ đối soát của chủ trạm",
+        "eyebrow": "ChargeOps · Tài chính",
+        "summary": "Trạng thái của khoản hoàn, khi nào được bấm thử lại và cách đọc các con số ở trang Tài chính & Hoàn tiền.",
+        "targetAudience": "OWNER"
+      }
+    },
+    {
+      "slug": "refund-attempts-and-owner-ledger-policy-en",
+      "file": "en/refund-attempts-and-owner-ledger-policy-en.md",
+      "baseline": {
+        "docType": "OPERATIONAL_REGULATION",
+        "targetAudience": "OWNER",
+        "title": "Refunds and the Station Owner Ledger",
+        "eyebrow": "ChargeOps · Finance",
+        "summary": "Refund states, when the owner can retry, and how to read the figures on the Finance & Refunds page.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "en",
+        "contentMd5": "72a6a2d7dde28593726c4cebea6c0490"
+      },
+      "desired": {
+        "title": "Refunds and the Station Owner Ledger",
+        "eyebrow": "ChargeOps · Finance",
+        "summary": "Refund states, when the owner can retry, and how to read the figures on the Finance & Refunds page.",
+        "targetAudience": "OWNER"
+      }
+    },
+    {
+      "slug": "cancellation-and-refund-policy",
+      "file": "vi/cancellation-and-refund-policy.md",
+      "baseline": {
+        "docType": "OPERATIONAL_REGULATION",
+        "targetAudience": "ALL",
+        "title": "Quy định hủy và hoàn tiền",
+        "eyebrow": "ChargeOps · Hủy và hoàn tiền",
+        "summary": "Các trường hợp hủy, hạn được hoàn 100%, ví dụ tính giờ và khác biệt giữa đã hủy với đã hoàn tiền.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "vi",
+        "contentMd5": "683b6b49a61e5856fab4eea4d6bd928f"
+      },
+      "desired": {
+        "title": "Quy định hủy và hoàn tiền",
+        "eyebrow": "ChargeOps · Hủy và hoàn tiền",
+        "summary": "Các trường hợp hủy, hạn được hoàn 100%, ví dụ tính giờ và khác biệt giữa đã hủy với đã hoàn tiền.",
+        "targetAudience": "ALL"
+      }
+    },
+    {
+      "slug": "cancellation-and-refund-policy-en",
+      "file": "en/cancellation-and-refund-policy-en.md",
+      "baseline": {
+        "docType": "OPERATIONAL_REGULATION",
+        "targetAudience": "ALL",
+        "title": "Cancellation and Refund Policy",
+        "eyebrow": "ChargeOps · Cancellation and refunds",
+        "summary": "Cancellation cases, the full-refund deadline, timing examples, and why cancelled is not the same as refunded.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "en",
+        "contentMd5": "21e7e98eae63c30072417b268b7e4328"
+      },
+      "desired": {
+        "title": "Cancellation and Refund Policy",
+        "eyebrow": "ChargeOps · Cancellation and refunds",
+        "summary": "Cancellation cases, the full-refund deadline, timing examples, and why cancelled is not the same as refunded.",
+        "targetAudience": "ALL"
+      }
+    },
+    {
+      "slug": "qr-check-in-and-no-show-policy",
+      "file": "vi/qr-check-in-and-no-show-policy.md",
+      "baseline": {
+        "docType": "OPERATIONAL_REGULATION",
+        "targetAudience": "ALL",
+        "title": "Check-in, vắng mặt và kết thúc phiên",
+        "eyebrow": "ChargeOps · Check-in",
+        "summary": "Khi nào được check-in, cách quét mã QR, khi nào bị tính vắng mặt và phiên sạc kết thúc ra sao.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "vi",
+        "contentMd5": "90d04f85d5fa8ad1799fbf02ea989d38"
+      },
+      "desired": {
+        "title": "Check-in, vắng mặt và kết thúc phiên",
+        "eyebrow": "ChargeOps · Check-in",
+        "summary": "Khi nào được check-in, cách quét mã QR, khi nào bị tính vắng mặt và phiên sạc kết thúc ra sao.",
+        "targetAudience": "ALL"
+      }
+    },
+    {
+      "slug": "qr-check-in-and-no-show-policy-en",
+      "file": "en/qr-check-in-and-no-show-policy-en.md",
+      "baseline": {
+        "docType": "OPERATIONAL_REGULATION",
+        "targetAudience": "ALL",
+        "title": "Check-in, No-show and Session End",
+        "eyebrow": "ChargeOps · Check-in",
+        "summary": "When you can check in, how to scan the QR code, when a booking is a no-show, and how a session ends.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "en",
+        "contentMd5": "a7eef997e519a5f5fea33fa3fc21d67a"
+      },
+      "desired": {
+        "title": "Check-in, No-show and Session End",
+        "eyebrow": "ChargeOps · Check-in",
+        "summary": "When you can check in, how to scan the QR code, when a booking is a no-show, and how a session ends.",
+        "targetAudience": "ALL"
+      }
+    },
+    {
+      "slug": "payment-reconciliation-policy",
+      "file": "vi/payment-reconciliation-policy.md",
+      "baseline": {
+        "docType": "OPERATIONAL_REGULATION",
+        "targetAudience": "ALL",
+        "title": "Quy định đặt chỗ và thanh toán",
+        "eyebrow": "ChargeOps · Thanh toán",
+        "summary": "Giá gói, hạn giữ chỗ 10 phút, khi nào lượt đặt được xác nhận và cách xử lý tiền thiếu, dư hoặc đến trễ.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "vi",
+        "contentMd5": "bdfef6bdad26874dc98abfd8e9ccf832"
+      },
+      "desired": {
+        "title": "Quy định đặt chỗ và thanh toán",
+        "eyebrow": "ChargeOps · Thanh toán",
+        "summary": "Giá gói, hạn giữ chỗ 10 phút, khi nào lượt đặt được xác nhận và cách xử lý tiền thiếu, dư hoặc đến trễ.",
+        "targetAudience": "ALL"
+      }
+    },
+    {
+      "slug": "payment-reconciliation-policy-en",
+      "file": "en/payment-reconciliation-policy-en.md",
+      "baseline": {
+        "docType": "OPERATIONAL_REGULATION",
+        "targetAudience": "ALL",
+        "title": "Booking and Payment Policy",
+        "eyebrow": "ChargeOps · Payment",
+        "summary": "The package price, the 10-minute hold, when a booking is confirmed, and how short, excess or late payments are handled.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "en",
+        "contentMd5": "411e9bb844c689f0555482e8563efec8"
+      },
+      "desired": {
+        "title": "Booking and Payment Policy",
+        "eyebrow": "ChargeOps · Payment",
+        "summary": "The package price, the 10-minute hold, when a booking is confirmed, and how short, excess or late payments are handled.",
+        "targetAudience": "ALL"
+      }
+    },
+    {
+      "slug": "booking-faq-and-glossary",
+      "file": "vi/booking-faq-and-glossary.md",
+      "baseline": {
+        "docType": "OPERATIONAL_REGULATION",
+        "targetAudience": "ALL",
+        "title": "Câu hỏi thường gặp về đặt chỗ",
+        "eyebrow": "ChargeOps · FAQ",
+        "summary": "Giải đáp nhanh các thắc mắc hay gặp và giải nghĩa các trạng thái lượt đặt trong ứng dụng.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "vi",
+        "contentMd5": "bf3253baff7fea431eea941925861203"
+      },
+      "desired": {
+        "title": "Câu hỏi thường gặp về đặt chỗ",
+        "eyebrow": "ChargeOps · FAQ",
+        "summary": "Giải đáp nhanh các thắc mắc hay gặp và giải nghĩa các trạng thái lượt đặt trong ứng dụng.",
+        "targetAudience": "ALL"
+      }
+    },
+    {
+      "slug": "booking-faq-and-glossary-en",
+      "file": "en/booking-faq-and-glossary-en.md",
+      "baseline": {
+        "docType": "OPERATIONAL_REGULATION",
+        "targetAudience": "ALL",
+        "title": "Booking FAQ",
+        "eyebrow": "ChargeOps · FAQ",
+        "summary": "Quick answers to common questions and a guide to the booking statuses in the app.",
+        "version": "legal-2026-11-28-r1",
+        "locale": "en",
+        "contentMd5": "1170bd4301af7c3662faa6be422d459b"
+      },
+      "desired": {
+        "title": "Booking FAQ",
+        "eyebrow": "ChargeOps · FAQ",
+        "summary": "Quick answers to common questions and a guide to the booking statuses in the app.",
+        "targetAudience": "ALL"
+      }
+    }
+  ],
+  "retire": []
+}

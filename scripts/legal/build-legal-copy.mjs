@@ -1,36 +1,54 @@
 #!/usr/bin/env node
-// Builds every published artifact of one legal-copy revision from legal-copy/<version>/.
+// Builds every published artifact of one legal-copy revision from legal-copy/<revision>/.
 //
-//   node scripts/legal/build-legal-copy.mjs            # write migration, seed and JSON
-//   node scripts/legal/build-legal-copy.mjs --check    # fail if any artifact is out of date
+//   node scripts/legal/build-legal-copy.mjs                      # newest revision: write migration, seed and JSON
+//   node scripts/legal/build-legal-copy.mjs --check              # fail if any artifact is out of date
+//   node scripts/legal/build-legal-copy.mjs --revision <name>    # pick a revision folder explicitly
 //
 // Outputs (all generated, do not edit by hand):
-//   - src/main/resources/db/migration/V73__publish_plain_language_legal_copy.sql
+//   - src/main/resources/db/migration/<manifest.migration>
 //   - scripts/sql/seed-legal-documents.sql (only the statements of the listed slugs)
 //   - legal-copy/published-legal-copy.json (read by the frontend sync and the demo launcher)
 //
-// The migration is generated once and then frozen by Flyway's checksum: never regenerate it
-// after it has been applied anywhere. A later revision needs a new version folder and a new migration.
+// A migration is frozen by Flyway's checksum once it has run anywhere, so this script refuses to
+// change an existing migration file. Fix copy in a NEW revision folder with a NEW migration;
+// pass --rewrite-migration only while the migration has never been applied to any database.
 
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const VERSION = 'legal-2026-11-28-r1';
-const COPY_DIR = join(ROOT, 'legal-copy', VERSION);
-const MIGRATION = join(ROOT, 'src', 'main', 'resources', 'db', 'migration', 'V73__publish_plain_language_legal_copy.sql');
-const SEED = join(ROOT, 'scripts', 'sql', 'seed-legal-documents.sql');
-const PUBLISHED = join(ROOT, 'legal-copy', 'published-legal-copy.json');
-const SEED_MARKER = `-- ${VERSION}: listed slugs are generated from legal-copy/${VERSION}/ by scripts/legal/build-legal-copy.mjs.`;
+const COPY_ROOT = join(ROOT, 'legal-copy');
+const REVISION_PATTERN = /^legal-\d{4}-\d{2}-\d{2}-r\d+$/;
 
-const checkOnly = process.argv.includes('--check');
+const args = process.argv.slice(2);
+const checkOnly = args.includes('--check');
+const rewriteMigration = args.includes('--rewrite-migration');
+const revisionArg = args.includes('--revision') ? args[args.indexOf('--revision') + 1] : null;
+const VERSION = revisionArg ?? readdirSync(COPY_ROOT).filter((name) => REVISION_PATTERN.test(name)).sort().at(-1);
+if (!VERSION || !REVISION_PATTERN.test(VERSION)) throw new Error(`No legal-copy revision found (got ${VERSION})`);
+
+const COPY_DIR = join(COPY_ROOT, VERSION);
 const manifest = JSON.parse(readFileSync(join(COPY_DIR, 'manifest.json'), 'utf8'));
 if (manifest.version !== VERSION) throw new Error(`manifest.version ${manifest.version} != ${VERSION}`);
+if (!/^V\d+__[a-z0-9_]+\.sql$/.test(manifest.migration ?? '')) throw new Error('manifest.migration must name a Flyway file');
+if (!manifest.baselineLabel) throw new Error('manifest.baselineLabel is required');
+
+const LABEL = manifest.migration.split('__')[0];
+const TMP = `chargeops_legal_${LABEL.toLowerCase()}`;
+const MIGRATION = join(ROOT, 'src', 'main', 'resources', 'db', 'migration', manifest.migration);
+const SEED = join(ROOT, 'scripts', 'sql', 'seed-legal-documents.sql');
+const PUBLISHED = join(COPY_ROOT, 'published-legal-copy.json');
+const SEED_MARKER = `-- ${VERSION}: listed slugs are generated from legal-copy/${VERSION}/ by scripts/legal/build-legal-copy.mjs.`;
+const SEED_MARKER_PATTERN = /^-- legal-\S+: listed slugs are generated from .*build-legal-copy\.mjs\.\n/m;
+const retire = manifest.retire ?? [];
+const retiredSlugs = [...new Set([...(manifest.previouslyRetired ?? []), ...retire.map((r) => r.slug)])];
 
 const md5 = (text) => createHash('md5').update(text, 'utf8').digest('hex');
 const sqlText = (value) => (value === null || value === undefined ? 'NULL' : `'${String(value).replace(/'/g, "''")}'`);
+const comment = (lines) => lines.map((line) => `-- ${line}`.trimEnd()).join('\n');
 
 function readContent(file) {
   const text = readFileSync(join(COPY_DIR, file), 'utf8').replace(/\r\n/g, '\n').replace(/^﻿/, '').trimEnd();
@@ -46,7 +64,7 @@ function dollar(tag, content) {
 
 const documents = manifest.documents.map((doc) => {
   const content = readContent(doc.file);
-  const { desired, baseline } = doc;
+  const { desired } = doc;
   if (!desired.summary) throw new Error(`${doc.slug}: summary required`);
   if (desired.eyebrow && desired.eyebrow.length > 100) throw new Error(`${doc.slug}: eyebrow > 100 chars`);
   if (desired.title.length > 255) throw new Error(`${doc.slug}: title > 255 chars`);
@@ -58,56 +76,7 @@ const documents = manifest.documents.map((doc) => {
 });
 
 // ---------------------------------------------------------------- migration
-function buildMigration() {
-  const copyRows = documents.map((d) => {
-    const b = d.baseline;
-    return `    (${[
-      sqlText(d.slug), sqlText(b.docType), sqlText(b.targetAudience), sqlText(b.title), sqlText(b.eyebrow),
-      sqlText(b.summary), sqlText(b.version), sqlText(b.locale), sqlText(b.contentMd5),
-      sqlText(d.desired.targetAudience), sqlText(d.desired.title), sqlText(d.desired.eyebrow), sqlText(d.desired.summary),
-      dollar(d.tag, d.content), sqlText(VERSION),
-    ].join(', ')})`;
-  });
-  const retireRows = manifest.retire.map((r) => {
-    const b = r.baseline;
-    return `    (${[
-      sqlText(r.slug), sqlText(b.docType), sqlText(b.targetAudience), sqlText(b.title), sqlText(b.eyebrow),
-      sqlText(b.summary), sqlText(b.version), sqlText(b.locale), sqlText(b.contentMd5),
-    ].join(', ')})`;
-  });
-
-  const baselineMatch = (alias) => `md5(d.content) = ${alias}.expected_content_md5
-       AND ROW(d.doc_type::text, d.target_audience::text, d.title::text, d.eyebrow::text, d.summary::text, d.version::text, d.locale::text)
-           IS NOT DISTINCT FROM ROW(${alias}.expected_doc_type, ${alias}.expected_target_audience, ${alias}.expected_title, ${alias}.expected_eyebrow, ${alias}.expected_summary, ${alias}.expected_version, ${alias}.expected_locale)`;
-
-  return `-- V73: Publish the plain-language legal copy ${VERSION}.
--- GENERATED by scripts/legal/build-legal-copy.mjs from legal-copy/${VERSION}/. Do not edit by hand.
---
--- A row is rewritten only while every editorial field still matches the read-only snapshot
--- taken on 2026-11-28 after V71. A row edited since then (for example by an Admin) is preserved
--- and reported as a warning. Rows that already carry ${VERSION} are left alone, so databases
--- seeded from the regenerated scripts/sql/seed-legal-documents.sql are not touched.
--- Missing slugs are skipped: on a fresh database the manual seed publishes the same copy.
--- owner-payout-and-adjustment-policy duplicated refund-attempts-and-owner-ledger-policy word for
--- word, and its slug implied a payout feature that does not exist; it is deactivated, not deleted.
--- IDs, keywords, effective dates and creation metadata are preserved. updated_by is cleared
--- because the migration, not an Admin, made the edit.
-
-SET LOCAL lock_timeout = '10s';
-SET LOCAL statement_timeout = '30s';
-
-DO $preflight$
-BEGIN
-    IF to_regclass('legal_documents') IS NULL THEN
-        RAISE EXCEPTION 'Missing legal_documents; V25 must be applied before V73.';
-    END IF;
-END
-$preflight$;
-
-LOCK TABLE legal_documents IN SHARE ROW EXCLUSIVE MODE;
-
-CREATE TEMP TABLE chargeops_legal_v73_copy (
-    slug text PRIMARY KEY,
+const EXPECTED_COLUMNS = `    slug text PRIMARY KEY,
     expected_doc_type text NOT NULL,
     expected_target_audience text NOT NULL,
     expected_title text NOT NULL,
@@ -115,7 +84,82 @@ CREATE TEMP TABLE chargeops_legal_v73_copy (
     expected_summary text,
     expected_version text NOT NULL,
     expected_locale text NOT NULL,
-    expected_content_md5 text NOT NULL,
+    expected_content_md5 text NOT NULL`;
+
+const expectedValues = (slug, b) => [
+  sqlText(slug), sqlText(b.docType), sqlText(b.targetAudience), sqlText(b.title), sqlText(b.eyebrow),
+  sqlText(b.summary), sqlText(b.version), sqlText(b.locale), sqlText(b.contentMd5),
+];
+
+const baselineMatch = (alias) => `md5(d.content) = ${alias}.expected_content_md5
+       AND ROW(d.doc_type::text, d.target_audience::text, d.title::text, d.eyebrow::text, d.summary::text, d.version::text, d.locale::text)
+           IS NOT DISTINCT FROM ROW(${alias}.expected_doc_type, ${alias}.expected_target_audience, ${alias}.expected_title, ${alias}.expected_eyebrow, ${alias}.expected_summary, ${alias}.expected_version, ${alias}.expected_locale)`;
+
+function buildMigration() {
+  const copyRows = documents.map((d) => `    (${[
+    ...expectedValues(d.slug, d.baseline),
+    sqlText(d.desired.targetAudience), sqlText(d.desired.title), sqlText(d.desired.eyebrow), sqlText(d.desired.summary),
+    dollar(d.tag, d.content), sqlText(VERSION),
+  ].join(', ')})`);
+  const retireRows = retire.map((r) => `    (${expectedValues(r.slug, r.baseline).join(', ')})`);
+
+  const retireTable = retire.length === 0 ? '' : `
+CREATE TEMP TABLE ${TMP}_retire (
+${EXPECTED_COLUMNS}
+) ON COMMIT DROP;
+
+INSERT INTO ${TMP}_retire VALUES
+${retireRows.join(',\n')};
+`;
+
+  const retireBlock = retire.length === 0 ? '' : `
+    SELECT string_agg(r.slug, ', ' ORDER BY r.slug)
+      INTO skipped_retire
+      FROM ${TMP}_retire r
+      JOIN legal_documents d ON d.slug = r.slug
+     WHERE d.deleted_at IS NULL
+       AND d.is_active
+       AND NOT (${baselineMatch('r')});
+
+    UPDATE legal_documents d
+       SET is_active = false,
+           updated_at = transaction_timestamp(),
+           updated_by = NULL
+      FROM ${TMP}_retire r
+     WHERE d.slug = r.slug
+       AND d.deleted_at IS NULL
+       AND d.is_active
+       AND ${baselineMatch('r')};
+    GET DIAGNOSTICS retired_count = ROW_COUNT;
+`;
+
+  return `-- ${LABEL}: Publish the plain-language legal copy ${VERSION}.
+-- GENERATED by scripts/legal/build-legal-copy.mjs from legal-copy/${VERSION}/. Do not edit by hand.
+--
+${comment(manifest.notes ?? [])}
+--
+-- A row is rewritten only while every editorial field still matches ${manifest.baselineLabel}.
+-- A row edited since then (for example by an Admin) is preserved and reported as a warning.
+-- Rows that already carry ${VERSION} are left alone, so databases seeded from the regenerated
+-- scripts/sql/seed-legal-documents.sql are not touched. Missing slugs are skipped: on a fresh
+-- database the manual seed publishes the same copy. IDs, keywords, effective dates and creation
+-- metadata are preserved; updated_by is cleared because the migration, not an Admin, made the edit.
+
+SET LOCAL lock_timeout = '10s';
+SET LOCAL statement_timeout = '30s';
+
+DO $preflight$
+BEGIN
+    IF to_regclass('legal_documents') IS NULL THEN
+        RAISE EXCEPTION 'Missing legal_documents; V25 must be applied before ${LABEL}.';
+    END IF;
+END
+$preflight$;
+
+LOCK TABLE legal_documents IN SHARE ROW EXCLUSIVE MODE;
+
+CREATE TEMP TABLE ${TMP}_copy (
+${EXPECTED_COLUMNS},
     desired_target_audience text NOT NULL,
     desired_title text NOT NULL,
     desired_eyebrow text,
@@ -124,24 +168,9 @@ CREATE TEMP TABLE chargeops_legal_v73_copy (
     desired_version text NOT NULL
 ) ON COMMIT DROP;
 
-INSERT INTO chargeops_legal_v73_copy VALUES
+INSERT INTO ${TMP}_copy VALUES
 ${copyRows.join(',\n')};
-
-CREATE TEMP TABLE chargeops_legal_v73_retire (
-    slug text PRIMARY KEY,
-    expected_doc_type text NOT NULL,
-    expected_target_audience text NOT NULL,
-    expected_title text NOT NULL,
-    expected_eyebrow text,
-    expected_summary text,
-    expected_version text NOT NULL,
-    expected_locale text NOT NULL,
-    expected_content_md5 text NOT NULL
-) ON COMMIT DROP;
-
-INSERT INTO chargeops_legal_v73_retire VALUES
-${retireRows.join(',\n')};
-
+${retireTable}
 DO $publish$
 DECLARE
     skipped_copy text;
@@ -151,7 +180,7 @@ DECLARE
 BEGIN
     SELECT string_agg(u.slug, ', ' ORDER BY u.slug)
       INTO skipped_copy
-      FROM chargeops_legal_v73_copy u
+      FROM ${TMP}_copy u
       JOIN legal_documents d ON d.slug = u.slug
      WHERE d.version IS DISTINCT FROM u.desired_version
        AND (d.deleted_at IS NOT NULL OR NOT (${baselineMatch('u')}));
@@ -165,38 +194,19 @@ BEGIN
            version = u.desired_version,
            updated_at = transaction_timestamp(),
            updated_by = NULL
-      FROM chargeops_legal_v73_copy u
+      FROM ${TMP}_copy u
      WHERE d.slug = u.slug
        AND d.deleted_at IS NULL
        AND ${baselineMatch('u')};
     GET DIAGNOSTICS updated_count = ROW_COUNT;
-
-    SELECT string_agg(r.slug, ', ' ORDER BY r.slug)
-      INTO skipped_retire
-      FROM chargeops_legal_v73_retire r
-      JOIN legal_documents d ON d.slug = r.slug
-     WHERE d.deleted_at IS NULL
-       AND d.is_active
-       AND NOT (${baselineMatch('r')});
-
-    UPDATE legal_documents d
-       SET is_active = false,
-           updated_at = transaction_timestamp(),
-           updated_by = NULL
-      FROM chargeops_legal_v73_retire r
-     WHERE d.slug = r.slug
-       AND d.deleted_at IS NULL
-       AND d.is_active
-       AND ${baselineMatch('r')};
-    GET DIAGNOSTICS retired_count = ROW_COUNT;
-
+${retireBlock}
     IF skipped_copy IS NOT NULL THEN
-        RAISE WARNING 'V73 preserved legal rows that no longer match the 2026-11-28 baseline: %', skipped_copy;
+        RAISE WARNING '${LABEL} preserved legal rows that no longer match ${manifest.baselineLabel}: %', skipped_copy;
     END IF;
     IF skipped_retire IS NOT NULL THEN
-        RAISE WARNING 'V73 did not deactivate edited legal rows: %', skipped_retire;
+        RAISE WARNING '${LABEL} did not deactivate edited legal rows: %', skipped_retire;
     END IF;
-    RAISE NOTICE 'V73 legal publication completed: % rows rewritten, % duplicate rows deactivated.', updated_count, retired_count;
+    RAISE NOTICE '${LABEL} legal publication completed: % rows rewritten, % duplicate rows deactivated.', updated_count, retired_count;
 END
 $publish$;
 `;
@@ -234,16 +244,15 @@ function buildSeed() {
     ].join('\n');
     seed = seed.slice(0, found.start) + statement + seed.slice(found.end);
   }
-  for (const r of manifest.retire) {
+  for (const r of retire) {
     const found = findSeedStatement(seed, r.slug);
     if (!found) continue;
-    const note = `-- Retired in ${VERSION}: ${r.slug} duplicated refund-attempts-and-owner-ledger-policy.\n-- Flyway V73 deactivates it on existing databases; fresh databases never create it.`;
+    const note = `-- Retired in ${VERSION}: ${r.slug}. ${r.reason ?? ''}\n-- Flyway ${LABEL} deactivates it on existing databases; fresh databases never create it.`;
     seed = seed.slice(0, found.start) + note + seed.slice(found.end);
   }
-  if (!seed.includes(SEED_MARKER)) {
-    const firstBreak = seed.indexOf('\n');
-    seed = seed.slice(0, firstBreak + 1) + SEED_MARKER + '\n' + seed.slice(firstBreak + 1);
-  }
+  seed = SEED_MARKER_PATTERN.test(seed)
+    ? seed.replace(SEED_MARKER_PATTERN, `${SEED_MARKER}\n`)
+    : seed.replace('\n', `\n${SEED_MARKER}\n`);
   return seed;
 }
 
@@ -264,30 +273,35 @@ function buildPublished() {
       contentMd5: d.contentMd5,
       content: d.content,
     })),
-    retired: manifest.retire.map((r) => r.slug),
+    retired: retiredSlugs,
   }, null, 2) + '\n';
 }
 
 const outputs = [
-  [MIGRATION, buildMigration()],
-  [SEED, buildSeed()],
-  [PUBLISHED, buildPublished()],
+  [MIGRATION, buildMigration(), 'migration'],
+  [SEED, buildSeed(), 'seed'],
+  [PUBLISHED, buildPublished(), 'json'],
 ];
 
 let stale = 0;
-for (const [file, text] of outputs) {
+for (const [file, text, kind] of outputs) {
   const current = existsSync(file) ? readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : null;
+  const relative = file.slice(ROOT.length + 1);
   if (current === text) {
-    console.log(`up to date  ${file.slice(ROOT.length + 1)}`);
+    console.log(`up to date  ${relative}`);
     continue;
   }
   if (checkOnly) {
-    console.log(`OUT OF DATE ${file.slice(ROOT.length + 1)}`);
+    console.log(`OUT OF DATE ${relative}`);
     stale++;
-  } else {
-    writeFileSync(file, text, 'utf8');
-    console.log(`wrote       ${file.slice(ROOT.length + 1)}`);
+    continue;
   }
+  if (kind === 'migration' && current !== null && !rewriteMigration) {
+    throw new Error(`${relative} already exists and differs. Applied migrations are frozen: create a new revision, `
+      + 'or pass --rewrite-migration only if it has never run on any database.');
+  }
+  writeFileSync(file, text, 'utf8');
+  console.log(`wrote       ${relative}`);
 }
-console.log(`${documents.length} documents, ${manifest.retire.length} retired, version ${VERSION}`);
+console.log(`${documents.length} documents, ${retire.length} retired now (${retiredSlugs.length} total), version ${VERSION}`);
 if (stale) process.exit(1);

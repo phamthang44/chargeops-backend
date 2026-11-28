@@ -418,5 +418,7 @@
         "contentMd5": "89d73fc101de9a19a91ffe708549dd75"
       }
     }
-  ]
+  ],
+  "migration": "V73__publish_plain_language_legal_copy.sql",
+  "baselineLabel": "the read-only snapshot taken on 2026-11-28 after V71"
 }
