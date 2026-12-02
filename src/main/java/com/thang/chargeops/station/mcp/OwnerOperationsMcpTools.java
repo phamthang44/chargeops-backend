@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -32,9 +33,11 @@ public class OwnerOperationsMcpTools {
     private static final String UNAVAILABLE = "Owner operations data is temporarily unavailable";
 
     private final OwnerDashboardService dashboardService;
+    private final OwnerMcpDailyData dailyData;
 
-    public OwnerOperationsMcpTools(OwnerDashboardService dashboardService) {
+    public OwnerOperationsMcpTools(OwnerDashboardService dashboardService, OwnerMcpDailyData dailyData) {
         this.dashboardService = dashboardService;
+        this.dailyData = dailyData;
     }
 
     // ---------------------------------------------------------------- tools
@@ -145,6 +148,60 @@ public class OwnerOperationsMcpTools {
             return new ActivityReport(source.generatedAt(), source.timezone(), code == null ? "ALL_STATIONS" : code,
                     toActivity(source));
         });
+    }
+
+    @McpTool(name = "get_owner_daily_station_report",
+            description = "Report scheduled bookings and newly created support tickets by station and current status "
+                    + "for one Vietnam calendar date. Includes owned stations with zero activity; 20 stations per page.",
+            generateOutputSchema = true,
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false,
+                    idempotentHint = true, openWorldHint = false))
+    public OwnerMcpDailyData.DailyStationReport getOwnerDailyStationReport(
+            @McpToolParam(required = false, description = "Date in YYYY-MM-DD, defaults to today in Vietnam") String date,
+            @McpToolParam(required = false, description = "Optional station code from list_owner_stations") String stationCode,
+            @McpToolParam(required = false, description = "Page number starting at 1; follow nextPage when hasMore is true") Integer page)
+            throws IOException {
+        LocalDate day = reportDate(date);
+        String code = optionalStationCode(stationCode);
+        int number = reportPage(page);
+        return guarded(() -> dailyData.dailyReport(day, code, number, PAGE_SIZE));
+    }
+
+    @McpTool(name = "list_owner_support_tickets",
+            description = "List support tickets created on one Vietnam calendar date at the authenticated owner's "
+                    + "stations. Returns ticket codes, station, current status, category, priority and creation time; "
+                    + "20 tickets per page.",
+            generateOutputSchema = true,
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false,
+                    idempotentHint = true, openWorldHint = false))
+    public OwnerMcpDailyData.SupportTicketList listOwnerSupportTickets(
+            @McpToolParam(required = false, description = "Creation date in YYYY-MM-DD, defaults to today in Vietnam") String date,
+            @McpToolParam(required = false, description = "Optional station code from list_owner_stations") String stationCode,
+            @McpToolParam(required = false, description = "Page number starting at 1; follow nextPage when hasMore is true") Integer page)
+            throws IOException {
+        LocalDate day = reportDate(date);
+        String code = optionalStationCode(stationCode);
+        int number = reportPage(page);
+        return guarded(() -> dailyData.supportTickets(day, code, number, PAGE_SIZE));
+    }
+
+    private static LocalDate reportDate(String date) {
+        if (date == null) return null;
+        try {
+            if (date.length() == 10) {
+                LocalDate day = LocalDate.parse(date);
+                if (day.getYear() >= 1) return day;
+            }
+        } catch (DateTimeParseException ignored) {
+            // Report the same validation error for invalid dates and formats.
+        }
+        throw new IllegalArgumentException("date must be a valid date in YYYY-MM-DD format");
+    }
+
+    private static int reportPage(Integer page) {
+        if (page == null) return 1;
+        if (page < 1) throw new IllegalArgumentException("page must be at least 1");
+        return page;
     }
 
     // -------------------------------------------------------------- prompts
