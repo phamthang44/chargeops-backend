@@ -13,8 +13,9 @@ class OwnerAiAgentCatalogTest {
 
     @Test
     void listsEveryRegisteredToolAsReadOnly() {
-        assertEquals(List.of("get_owner_activity", "get_owner_operations_summary", "get_owner_station_detail",
-                        "list_owner_equipment_attention", "list_owner_stations"),
+        assertEquals(List.of("get_owner_activity", "get_owner_daily_station_report", "get_owner_operations_summary",
+                        "get_owner_station_detail", "list_owner_equipment_attention", "list_owner_stations",
+                        "list_owner_support_tickets"),
                 catalog.tools().stream().map(OwnerAiAgentCatalog.Tool::name).toList());
         assertTrue(catalog.tools().stream().allMatch(OwnerAiAgentCatalog.Tool::readOnly));
     }

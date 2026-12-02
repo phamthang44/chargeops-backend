@@ -28,7 +28,8 @@ import static org.mockito.Mockito.when;
 class OwnerOperationsMcpToolsTest {
 
     private final OwnerDashboardService dashboard = mock(OwnerDashboardService.class);
-    private final OwnerOperationsMcpTools tools = new OwnerOperationsMcpTools(dashboard);
+    private final OwnerMcpDailyData dailyData = mock(OwnerMcpDailyData.class);
+    private final OwnerOperationsMcpTools tools = new OwnerOperationsMcpTools(dashboard, dailyData);
 
     @Test
     void summaryReturnsAggregatesWithoutInternalIdentifiers() throws Exception {
@@ -86,13 +87,26 @@ class OwnerOperationsMcpToolsTest {
                 .filter(method -> method.isAnnotationPresent(McpTool.class))
                 .toList();
 
-        assertEquals(List.of("get_owner_activity", "get_owner_operations_summary", "get_owner_station_detail",
-                        "list_owner_equipment_attention", "list_owner_stations"),
+        assertEquals(List.of("get_owner_activity", "get_owner_daily_station_report", "get_owner_operations_summary",
+                        "get_owner_station_detail", "list_owner_equipment_attention", "list_owner_stations",
+                        "list_owner_support_tickets"),
                 methods.stream().map(method -> method.getAnnotation(McpTool.class).name()).sorted().toList());
         assertTrue(methods.stream().allMatch(method -> method.getAnnotation(McpTool.class)
                 .annotations().readOnlyHint()));
         assertTrue(methods.stream().noneMatch(method -> method.getAnnotation(McpTool.class)
                 .annotations().destructiveHint()));
+    }
+
+    @Test
+    void dailyToolsValidateInputsAndPassDateStationAndPage() throws Exception {
+        tools.getOwnerDailyStationReport("2026-12-02", " ST-01 ", 2);
+        tools.listOwnerSupportTickets(null, null, null);
+
+        verify(dailyData).dailyReport(LocalDate.of(2026, 12, 2), "ST-01", 2, 20);
+        verify(dailyData).supportTickets(null, null, 1, 20);
+        assertThrows(IllegalArgumentException.class, () -> tools.getOwnerDailyStationReport("2026-02-30", null, null));
+        assertThrows(IllegalArgumentException.class, () -> tools.listOwnerSupportTickets(null, null, 0));
+        assertThrows(IllegalArgumentException.class, () -> tools.listOwnerSupportTickets(null, "ST 01", 1));
     }
 
     @Test
