@@ -57,6 +57,7 @@ jobs:
         with:
           name: tested-jar
           path: target/chargeops-*.jar
+          retention-days: 3
           if-no-files-found: error
       - name: Stop isolated test services
         if: always()
