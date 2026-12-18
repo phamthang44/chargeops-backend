@@ -5,7 +5,7 @@
 -- migration because demo data must never be inserted automatically in other
 -- environments.
 --
--- Owner: ducthang4342@gmail.com
+-- Owner: owner@example.com
 -- Keycloak subject: 26472179-953a-47fd-bab1-68b3e04ca72a
 
 BEGIN;
@@ -23,7 +23,7 @@ BEGIN
 
     IF v_owner_id IS NULL THEN
         RAISE EXCEPTION
-            'Owner profile ducthang4342@gmail.com is missing. Log in once so the backend bootstraps user_profile, then run this seed again.';
+            'Owner profile owner@example.com is missing. Log in once so the backend bootstraps user_profile, then run this seed again.';
     END IF;
 
     -- Use the local admin as actor for approval/rejection events. Falling back
