@@ -112,21 +112,6 @@ To check whether embeddings exist, inspect `.gitnexus/meta.json` — the `stats.
 
 ---
 
-## ChargeOps Knowledge Base (Obsidian Vault) — Quy Tắc Bắt Buộc
-
-Toàn bộ tài liệu kiến trúc, đặc tả nghiệp vụ, API contract và chính sách hệ thống được quản lý tập trung tại **Obsidian Vault** (`chargeops/docs/ChargeOps`), được theo dõi bởi repository độc lập: `https://github.com/phamthang44/chargeops-vault.git`.
-
-1. **Vault-First**: Trước khi triển khai code mới hoặc refactor các tính năng liên quan đến logic nghiệp vụ, tính giá, đặt chỗ, duyệt trạm hay quản lý license, agent **PHẢI** đọc tài liệu trong `docs/ChargeOps/` trước (bắt đầu từ `00 - ChargeOps Knowledge Hub.md`).
-2. **Bắt buộc Commit & Push Thẳng Lên GitHub**: Mỗi lần chỉnh sửa, thêm mới hoặc cập nhật tài liệu trong `docs/ChargeOps/`, agent **BẮT BUỘC** phải commit và push thẳng lên repository `chargeops-vault` trên GitHub (`origin main`):
-   ```bash
-   cd docs/ChargeOps
-   git add .
-   git commit -m "docs(<scope>): <mô tả thay đổi rõ ràng>"
-   git push origin main
-   ```
-
----
-
 ## 🌐 Public Domain & Authentication Invariant (BẮT BUỘC CHO MỌI AGENT)
 
 1. `https://chargeops.online` is the marketing site. `https://console.chargeops.online` is the Admin/Owner/Staff web console; `https://driver.chargeops.online` is the Expo Web app.

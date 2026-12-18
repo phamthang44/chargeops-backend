@@ -50,3 +50,7 @@ package-lock.json
 
 # Local Dify sync state (per-knowledge-base upload hashes)
 /legal-copy/.dify-sync-state.json
+
+/.wrangler/
+/intent/
+/.jules/sentinel.md
