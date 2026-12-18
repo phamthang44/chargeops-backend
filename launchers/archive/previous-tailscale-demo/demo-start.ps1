@@ -1,10 +1,19 @@
 param(
-  [string]$PublicHost = "thang.tail704409.ts.net",
+  [string]$PublicHost,
   [int]$KeycloakPort = 8080
 )
 
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
+if (-not $PublicHost) {
+  $HostFile = Join-Path $PSScriptRoot '..\..\..\.tailscale-host.local'
+  if (Test-Path -LiteralPath $HostFile -PathType Leaf) {
+    $PublicHost = (Get-Content -LiteralPath $HostFile -Raw).Trim()
+  }
+  if ($PublicHost -notmatch '^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+ts\.net$') {
+    throw "Set the Tailscale hostname in .tailscale-host.local or pass -PublicHost."
+  }
+}
 $Realm = "chargeops"
 $PublicBaseUrl = "https://$PublicHost"
 $DiscoveryUrl = "http://localhost:$KeycloakPort/realms/$Realm/.well-known/openid-configuration"

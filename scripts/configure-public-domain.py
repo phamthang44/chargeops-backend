@@ -38,6 +38,17 @@ if args.restore:
     print('Restored environment files; current domain configs were retained as backups.')
     raise SystemExit(0)
 
+host_file = backend / '.tailscale-host.local'
+legacy_host = host_file.read_text(encoding='utf-8-sig').strip() if host_file.is_file() else ''
+if legacy_host and not re.fullmatch(r'(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+ts\.net', legacy_host, re.IGNORECASE):
+    raise SystemExit('Expected a Tailscale hostname in .tailscale-host.local.')
+legacy_urls = (
+    (f'https://{legacy_host}:8443', 'https://driver.chargeops.online'),
+    (f'https://{legacy_host}:10000', 'https://driver.chargeops.online'),
+    (f'https://{legacy_host}', 'https://chargeops.online'),
+    (f'wss://{legacy_host}', 'wss://chargeops.online'),
+) if legacy_host else ()
+
 groups = [
     (backend, backend/'config/domain/backend.env.example', ['.env', '.env.demo']),
     (frontend/'chargeops-web/apps/web', frontend/'config/domain/web.env.example', ['.env']),
@@ -69,12 +80,7 @@ for directory, template, required in groups:
                     line = prefix + key + separator + values[key]
                     seen.add(key)
                 else:
-                    for old, new in (
-                        ('https://thang.tail704409.ts.net:8443', 'https://driver.chargeops.online'),
-                        ('https://thang.tail704409.ts.net:10000', 'https://driver.chargeops.online'),
-                        ('https://thang.tail704409.ts.net', 'https://chargeops.online'),
-                        ('wss://thang.tail704409.ts.net', 'wss://chargeops.online'),
-                    ):
+                    for old, new in legacy_urls:
                         value = value.replace(old, new)
                     line = prefix + key + separator + value
             updated.append(line)

@@ -1,4 +1,7 @@
 @echo off
+setlocal DisableDelayedExpansion
+set "TAILSCALE_HOST=chargeops.example.invalid"
+if exist "%~dp0..\..\..\.tailscale-host.local" set /p "TAILSCALE_HOST="<"%~dp0..\..\..\.tailscale-host.local"
 title ChargeOps 1-Click Full-Stack Demo Launcher
 set "ROOT_DIR=%~dp0"
 cd /d "%ROOT_DIR%"
@@ -38,10 +41,12 @@ echo.
 echo [4/4] Dang kich hoat Tailscale Funnel cong khai qua Internet...
 echo       Resetting legacy configuration...
 tailscale funnel reset >nul 2>&1
-echo   - Web Portal ^& Services (443)  -> https://thang.tail704409.ts.net/
+setlocal EnableDelayedExpansion
+echo   - Web Portal ^& Services (443)  -^> https://!TAILSCALE_HOST!/
 tailscale funnel --bg --https=443 http://127.0.0.1:8088
 
-echo   - Driver Mobile Web (8443)      -> https://thang.tail704409.ts.net:8443/
+echo   - Driver Mobile Web (8443)      -^> https://!TAILSCALE_HOST!:8443/
+endlocal
 tailscale funnel --bg --https=8443 http://localhost:8082
 
 echo.
@@ -52,13 +57,15 @@ echo.
 echo =====================================================================
 echo                    HE THONG DEMO DA SAN SANG!
 echo =====================================================================
-echo * Web Portal (Console):     https://thang.tail704409.ts.net/
-echo * Driver Mobile (Web):      https://thang.tail704409.ts.net:8443/
+setlocal EnableDelayedExpansion
+echo * Web Portal (Console):     https://!TAILSCALE_HOST!/
+echo * Driver Mobile (Web):      https://!TAILSCALE_HOST!:8443/
 echo * Mobile Driver (Expo Go):  Quet ma QR tren cua so Expo (8082)
-echo * Keycloak Account:         https://thang.tail704409.ts.net/realms/chargeops/account/
-echo * Grafana Dashboard:        https://thang.tail704409.ts.net/grafana/
+echo * Keycloak Account:         https://!TAILSCALE_HOST!/realms/chargeops/account/
+echo * Grafana Dashboard:        https://!TAILSCALE_HOST!/grafana/
 echo * Backend Swagger:          http://localhost:8081/swagger-ui.html
-echo * SePay Webhook Endpoint:   https://thang.tail704409.ts.net/api/v1/webhooks/sepay
+echo * SePay Webhook Endpoint:   https://!TAILSCALE_HOST!/api/v1/webhooks/sepay
+endlocal
 echo * Mailpit Web Mailbox:      http://localhost:8025/
 echo * Elasticsearch (local):    http://localhost:9200/
 echo =====================================================================

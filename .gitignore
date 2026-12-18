@@ -54,3 +54,5 @@ package-lock.json
 /.wrangler/
 /intent/
 /.jules/sentinel.md
+
+/.tailscale-host.local

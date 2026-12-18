@@ -1,11 +1,15 @@
 # ChargeOps — NGINX Development Gateway & Tailscale Funnel
 
+## Hostname Tailscale tr?n m?y local
+
+T?o t?p `.tailscale-host.local` ? th? m?c g?c c?a repo, g?m m?t d?ng hostname l?y t? `tailscale funnel status` (kh?ng k?m giao th?c, c?ng ho?c ???ng d?n). V? d? d?ng `chargeops.example.invalid` d??i ??y. Thay hostname m?u khi ?i?n URL v?o c?u h?nh m?i tr??ng tr?n m?y. Git b? qua t?p c?u h?nh local n?y. Khi chuy?n sang domain c?ng khai, script `scripts/configure-public-domain.py` d?ng hostname local ?? c?p nh?t c? URL c? trong c?c bi?n ngo?i m?u.
+
 ## Mục tiêu
 
 Trình duyệt và mobile chỉ biết một public origin:
 
 ```text
-https://thang.tail704409.ts.net
+https://chargeops.example.invalid
 ```
 
 Không service nào tự đăng ký path với Funnel. Funnel chỉ chuyển toàn bộ HTTPS
@@ -55,17 +59,17 @@ http://localhost:8088/grafana/
 > ⚠️ **BẮT BUỘC CHO GOOGLE OAUTH**:
 > Tuyệt đối **KHÔNG dùng `http://localhost:8088`** để kiểm thử đăng nhập Google (Social Login).
 > Google Cloud Console chỉ đăng ký Authorized redirect URI với domain HTTPS:
-> `https://thang.tail704409.ts.net/realms/chargeops/broker/google/endpoint`
-> Do đó, mọi client và agent phải truy cập qua `https://thang.tail704409.ts.net`. Truy cập qua port 8088 sẽ gây lỗi `redirect_uri_mismatch` từ Google.
+> `https://chargeops.example.invalid/realms/chargeops/broker/google/endpoint`
+> Do đó, mọi client và agent phải truy cập qua `https://chargeops.example.invalid`. Truy cập qua port 8088 sẽ gây lỗi `redirect_uri_mismatch` từ Google.
 
 ## Public URLs
 
 | Chức năng | URL |
 |---|---|
-| Web Portal | `https://thang.tail704409.ts.net` |
-| Backend API | `https://thang.tail704409.ts.net/api/v1` |
-| Keycloak issuer | `https://thang.tail704409.ts.net/realms/chargeops` |
-| Grafana | `https://thang.tail704409.ts.net/grafana/` |
+| Web Portal | `https://chargeops.example.invalid` |
+| Backend API | `https://chargeops.example.invalid/api/v1` |
+| Keycloak issuer | `https://chargeops.example.invalid/realms/chargeops` |
+| Grafana | `https://chargeops.example.invalid/grafana/` |
 
 Không dùng port `8443` nữa.
 
@@ -75,10 +79,10 @@ Mobile native không cần một Funnel riêng. App chỉ là client gọi API/O
 cùng gateway:
 
 ```dotenv
-EXPO_PUBLIC_KEYCLOAK_ISSUER_URL=https://thang.tail704409.ts.net/realms/chargeops
-EXPO_PUBLIC_KEYCLOAK_ACCOUNT_URL=https://thang.tail704409.ts.net/realms/chargeops/account
-EXPO_PUBLIC_API_BASE_URL=https://thang.tail704409.ts.net
-EXPO_PUBLIC_OWNER_PORTAL_URL=https://thang.tail704409.ts.net
+EXPO_PUBLIC_KEYCLOAK_ISSUER_URL=https://chargeops.example.invalid/realms/chargeops
+EXPO_PUBLIC_KEYCLOAK_ACCOUNT_URL=https://chargeops.example.invalid/realms/chargeops/account
+EXPO_PUBLIC_API_BASE_URL=https://chargeops.example.invalid
+EXPO_PUBLIC_OWNER_PORTAL_URL=https://chargeops.example.invalid
 ```
 
 Các service mobile tự thêm `/api/v1` vào base URL. Keycloak trả kết quả đăng
@@ -99,20 +103,20 @@ Grafana client `chargeops-observability`:
 
 ```text
 Valid redirect URI:
-https://thang.tail704409.ts.net/grafana/login/generic_oauth
+https://chargeops.example.invalid/grafana/login/generic_oauth
 
 Web origin:
-https://thang.tail704409.ts.net
+https://chargeops.example.invalid
 ```
 
 Web Portal client `chargeops-web`:
 
 ```text
 Valid redirect URI:
-https://thang.tail704409.ts.net/*
+https://chargeops.example.invalid/*
 
 Web origin:
-https://thang.tail704409.ts.net
+https://chargeops.example.invalid
 ```
 
 Mobile client giữ redirect URI native chính xác theo app, ví dụ:
@@ -140,7 +144,7 @@ tailscale funnel status
 Kết quả Funnel mong đợi:
 
 ```text
-https://thang.tail704409.ts.net (Funnel on)
+https://chargeops.example.invalid (Funnel on)
 |-- / proxy http://127.0.0.1:8088
 ```
 
